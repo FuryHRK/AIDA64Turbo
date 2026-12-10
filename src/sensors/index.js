@@ -1,7 +1,7 @@
 'use strict';
 // Choisit la source de capteurs et publie un instantane par seconde.
-// source = "auto"   : capteurs integres (gratuit), puis AIDA64, puis LHM externe
-//          "lhmlib" | "aida64" | "lhm" | "demo"
+// source = "auto"   : HWiNFO64, sinon capteurs integres (LHM), puis AIDA64, puis LHM externe
+//          "hwinfo" | "lhmlib" | "aida64" | "lhm" | "demo"
 
 const { EventEmitter } = require('events');
 const { Aida64Source } = require('./aida64');
@@ -27,11 +27,14 @@ class SensorHub extends EventEmitter {
       this.timer = setInterval(() => this.emit('update', { source: 'demo', ok: true, message: 'Mode démo', values: null }), 1000);
       return;
     }
-    if (want === 'auto' || want === 'lhmlib') this.sources.push(new EmbeddedSource({ intervalMs: this.cfg.intervalMs }));
+    if (want === 'auto' || want === 'hwinfo' || want === 'lhmlib') {
+      const mode = want === 'hwinfo' ? 'hwinfo' : want === 'lhmlib' ? 'lhm' : 'auto';
+      this.sources.push(new EmbeddedSource({ intervalMs: this.cfg.intervalMs, mode }));
+    }
     if (want === 'auto' || want === 'aida64') this.sources.push(new Aida64Source({ intervalMs: this.cfg.intervalMs }));
     if (want === 'auto' || want === 'lhm') this.sources.push(new LhmSource({ url: this.cfg.lhmUrl, intervalMs: this.cfg.intervalMs }));
     for (const s of this.sources) {
-      s.on('sensors', (list) => { this.last[s.name] = { at: Date.now(), sensors: list }; });
+      s.on('sensors', (list, kind) => { this.last[s.name] = { at: Date.now(), sensors: list, kind: kind || s.name }; });
       s.on('status', (st) => { this.status[s.name] = st; });
       s.start();
     }
@@ -43,7 +46,7 @@ class SensorHub extends EventEmitter {
     const now = Date.now();
     for (const s of this.sources) {
       const l = this.last[s.name];
-      if (l && now - l.at < STALE_MS) return { name: s.name, sensors: l.sensors };
+      if (l && now - l.at < STALE_MS) return { name: s.name, kind: l.kind, sensors: l.sensors };
     }
     return null;
   }
@@ -55,16 +58,20 @@ class SensorHub extends EventEmitter {
       this.emit('update', { source: null, ok: false, message: msgs[0] || 'En attente des capteurs…', values: null });
       return;
     }
-    const { values, used } = mapSensors(a.name, a.sensors, this.cfg);
+    const { values, used } = mapSensors(a.kind, a.sensors, this.cfg);
     const src = this.sources.find((s) => s.name === a.name);
     const meta = (src && src.meta) || {};
-    let hint = null;
-    if (a.name === 'lhmlib' && values.cpuTemp == null) {
+    let hint = null, hintLevel = 'warn';
+    if (a.kind === 'lhmlib' && meta.hwinfo === 'stale') {
+      // HWiNFO tournait mais sa memoire partagee s'est arretee (version gratuite : 12 h).
+      hint = 'HWiNFO en pause · capteurs intégrés';
+      hintLevel = 'info';
+    } else if (a.kind === 'lhmlib' && values.cpuTemp == null) {
       if (meta.admin === false) hint = 'Températures CPU : relancer avec les droits administrateur';
       else if (meta.pawnio === false) hint = 'Températures CPU : pilote PawnIO non installé';
     }
-    this.lastMapped = { source: a.name, values, used, raw: a.sensors, meta, hint };
-    this.emit('update', { source: a.name, ok: true, message: (this.status[a.name] || {}).message, hint, meta, values });
+    this.lastMapped = { source: a.kind, values, used, raw: a.sensors, meta, hint };
+    this.emit('update', { source: a.kind, ok: true, message: (this.status[a.name] || {}).message, hint, hintLevel, meta, values });
   }
 
   /** Pour la fenetre de diagnostic. */
