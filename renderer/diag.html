@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+<title>Diagnostic capteurs</title>
+<style>
+@font-face { font-family: 'Oxanium'; font-weight: 600; src: url(fonts/oxanium-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 400; src: url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2'); }
+body { margin: 0; background: #050b1a; color: #dfeaff; font: 13px 'IBM Plex Mono', monospace; }
+header { position: sticky; top: 0; background: #07122b; border-bottom: 1px solid #1d3360; padding: 14px 20px; display: flex; gap: 16px; align-items: center; }
+h1 { font: 600 15px 'Oxanium', sans-serif; letter-spacing: .25em; color: #7cc4ff; margin: 0; flex: 1; }
+h2 { font: 600 12px 'Oxanium', sans-serif; letter-spacing: .25em; color: #7cc4ff; margin: 24px 20px 8px; text-transform: uppercase; }
+button, input { background: #0d1d40; color: #dfeaff; border: 1px solid #2a4a85; border-radius: 6px; padding: 6px 12px; font: inherit; }
+button { cursor: pointer; } button:hover { background: #15305f; }
+table { border-collapse: collapse; margin: 0 20px 20px; width: calc(100% - 40px); }
+td, th { text-align: left; padding: 4px 10px; border-bottom: 1px solid #12224a; }
+th { color: #93a9c7; font-weight: 400; }
+td.miss { color: #ffc46b; }
+.muted { color: #93a9c7; padding: 0 20px; }
+</style>
+</head>
+<body>
+<header><h1>DIAGNOSTIC CAPTEURS</h1><input id="filter" placeholder="Filtrer…"><button id="copy">Copier tout</button></header>
+<p class="muted" id="info"></p>
+<h2>Valeurs affichées</h2>
+<table id="mapped"><thead><tr><th>Champ</th><th>Valeur</th><th>Capteur utilisé</th></tr></thead><tbody></tbody></table>
+<h2>Tous les capteurs de la source</h2>
+<table id="raw"><thead><tr><th>Identifiant</th><th>Libellé</th><th>Valeur</th><th>Groupe</th></tr></thead><tbody></tbody></table>
+<script src="diag.js"></script>
+</body>
+</html>

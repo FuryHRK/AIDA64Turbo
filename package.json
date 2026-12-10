@@ -1,0 +1,61 @@
+{
+  "name": "orbit-dashboard",
+  "version": "1.1.0",
+  "description": "Dashboard capteurs PC pour écran de boîtier 1920x480 (design Orbit), capteurs gratuits via LibreHardwareMonitor",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "fetch-deps": "node tools/fetch-deps.js",
+    "build:helper": "node tools/build-helper.js",
+    "build:win": "electron-builder --win dir --x64",
+    "release": "node tools/make-release.js"
+  },
+  "author": "Dumpstack",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "pe-library": "^2.0.3",
+    "resedit": "^2.0.3"
+  },
+  "productName": "Orbit Dashboard",
+  "private": true,
+  "build": {
+    "appId": "fr.orbit.dashboard",
+    "productName": "Orbit Dashboard",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "src/sensors/aida-reader.ps1"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "${productName}-${version}-win-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "runAfterFinish": true,
+      "installerIcon": "assets/icon.ico"
+    },
+    "extraResources": [
+      {
+        "from": "bin/sensors",
+        "to": "sensors"
+      }
+    ]
+  }
+}

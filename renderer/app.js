@@ -1,0 +1,181 @@
+'use strict';
+// Orbit Dashboard - interface. Fonctionne aussi seule dans un navigateur
+// (ouvrir index.html) : elle passe alors en mode demo.
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+  const bridge = window.orbit || null;
+
+  let cfg = {
+    title: 'ORBIT · STATION 4090', cpuName: 'Core i7-13700KF', gpuName: 'RTX 4090 Gaming Trio',
+    vramTotalGB: 24, ramTotalGB: 64, gpuPowerMaxW: 450, performance: 'full',
+    alerts: { cpuTemp: 85, gpuTemp: 80, gpuHotspot: 95 }, cpuTopology: { pCores: 8, eCores: 8 },
+    demo: !bridge,
+  };
+  let layout = { rotate: 0 };
+
+  // ------------------------------------------------------------ mise a l'echelle
+  function fit() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const r = ((layout.rotate % 360) + 360) % 360;
+    const portrait = r === 90 || r === 270;
+    const s = portrait ? Math.min(vw / 480, vh / 1920) : Math.min(vw / 1920, vh / 480);
+    stage.style.transform = `translate(-50%, -50%) rotate(${r}deg) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+
+  // ------------------------------------------------------------------ format
+  const DASH = '—';
+  const ok = (v) => typeof v === 'number' && isFinite(v);
+  const int = (v) => (ok(v) ? String(Math.round(v)) : DASH);
+  const dec = (v, n) => (ok(v) ? v.toFixed(n).replace('.', ',') : DASH);
+  const setText = (id, txt) => { const el = $(id); if (el && el.textContent !== txt) el.textContent = txt; };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const ring = (r, p, frac) => { const c = 2 * Math.PI * r; return (c * frac * clamp01(p)).toFixed(1) + ' ' + c.toFixed(1); };
+
+  // ------------------------------------------------------------ elements fixes
+  const coresEl = $('cores');
+  const vramEl = $('vram');
+  let coreBars = [];
+  function buildCores(n) {
+    if (coreBars.length === n) return;
+    coresEl.innerHTML = '';
+    coreBars = Array.from({ length: n }, () => {
+      const d = document.createElement('div');
+      d.className = 't';
+      d.style.height = '2%';
+      coresEl.appendChild(d);
+      return d;
+    });
+  }
+  const VSEG = 48;
+  const vramSegs = Array.from({ length: VSEG }, () => {
+    const d = document.createElement('div');
+    vramEl.appendChild(d);
+    return d;
+  });
+
+  // ------------------------------------------------------------------ horloge
+  function tickClock() {
+    const d = new Date();
+    const z = (n) => String(n).padStart(2, '0');
+    setText('hhmm', z(d.getHours()) + ':' + z(d.getMinutes()));
+    setText('ss', z(d.getSeconds()));
+    setText('date', d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+    setTimeout(tickClock, 1000 - (Date.now() % 1000) + 5);
+  }
+
+  // ------------------------------------------------------------------- rendu
+  function render(v) {
+    const pCount = (cfg.cpuTopology && cfg.cpuTopology.pCores) || 8;
+    const A = cfg.alerts || {};
+
+    // CPU
+    setText('cpuLoad', int(v.cpuLoad));
+    $('cpuRing').setAttribute('stroke-dasharray', ring(80, (v.cpuLoad || 0) / 100, 0.75));
+    setText('cpuTemp', int(v.cpuTemp));
+    $('cpuTemp').classList.toggle('hot', ok(v.cpuTemp) && v.cpuTemp >= A.cpuTemp);
+    setText('cpuPower', int(v.cpuPower));
+    setText('cpuClockP', dec(v.cpuClockP, 2));
+    setText('cpuClockE', dec(v.cpuClockE, 2));
+    const cores = Array.isArray(v.cpuCores) && v.cpuCores.length ? v.cpuCores : null;
+    buildCores(cores ? cores.length : 16);
+    coreBars.forEach((b, i) => {
+      const val = cores && ok(cores[i]) ? cores[i] : 0;
+      b.style.height = Math.max(2, Math.round(val)) + '%';
+      b.style.background = i < pCount ? '#7cc4ff' : '#ffc46b';
+      b.style.opacity = (0.5 + val / 200).toFixed(2);
+    });
+
+    // GPU
+    setText('gpuLoad', int(v.gpuLoad));
+    $('gpuRing').setAttribute('stroke-dasharray', ring(80, (v.gpuLoad || 0) / 100, 0.75));
+    $('gpuPowRing').setAttribute('stroke-dasharray', ring(66, (v.gpuPower || 0) / (cfg.gpuPowerMaxW || 450), 0.75));
+    setText('gpuTemp', int(v.gpuTemp));
+    setText('gpuHotspot', int(v.gpuHotspot));
+    $('gpuTemps').classList.toggle('hot', (ok(v.gpuTemp) && v.gpuTemp >= A.gpuTemp) || (ok(v.gpuHotspot) && v.gpuHotspot >= A.gpuHotspot));
+    setText('gpuPower', int(v.gpuPower));
+    setText('gpuClock', int(v.gpuClock));
+    setText('gpuVram', dec(v.gpuVram, 1));
+    const on = ok(v.gpuVram) ? Math.round(clamp01(v.gpuVram / (cfg.vramTotalGB || 24)) * VSEG) : 0;
+    vramSegs.forEach((s, i) => s.classList.toggle('on', i < on));
+
+    // Bandeau central
+    setText('fps', int(v.fps));
+    setText('ramUsed', dec(v.ramUsed, 1));
+    setText('netDown', dec(v.netDown, 1));
+    setText('netUp', dec(v.netUp, 1));
+  }
+
+  function setStatus(okState, message) {
+    const el = $('status');
+    el.textContent = okState ? '' : (message || 'Capteurs indisponibles');
+    el.classList.toggle('show', !okState);
+  }
+
+  function applyConfig(c) {
+    cfg = { ...cfg, ...c };
+    setText('title', cfg.title);
+    setText('cpuName', cfg.cpuName);
+    setText('gpuName', cfg.gpuName);
+    setText('vramTotal', ' / ' + cfg.vramTotalGB + ' Go');
+    document.body.classList.toggle('eco', cfg.performance === 'eco');
+    if (cfg.demo) startDemo(); else stopDemo();
+  }
+
+  // -------------------------------------------- demo (memes valeurs que la maquette)
+  let demoTimer = null, demo = null;
+  function startDemo() {
+    if (demoTimer) return;
+    demo = {
+      cpuLoad: 41, cpuTemp: 63, cpuPower: 124, cpuClockP: 5.3, cpuClockE: 4.2,
+      gpuLoad: 97, gpuTemp: 58, gpuPower: 382, gpuClock: 2745, gpuVram: 14.2,
+      ramUsed: 21.4, fps: 144, netDown: 84.2, netUp: 6.1,
+      cpuCores: Array.from({ length: 16 }, (_, i) => (i < 8 ? 40 + Math.random() * 50 : 15 + Math.random() * 40)),
+    };
+    const J = (v, a, lo, hi) => Math.max(lo, Math.min(hi, v + (Math.random() * 2 - 1) * a));
+    const step = () => {
+      const s = demo;
+      Object.assign(s, {
+        cpuLoad: J(s.cpuLoad, 6, 8, 95), cpuTemp: J(s.cpuTemp, 1.4, 45, 86), cpuPower: J(s.cpuPower, 10, 60, 230),
+        cpuClockP: J(s.cpuClockP, 0.08, 4.9, 5.4), cpuClockE: J(s.cpuClockE, 0.06, 3.9, 4.2),
+        gpuLoad: J(s.gpuLoad, 2, 80, 100), gpuTemp: J(s.gpuTemp, 0.8, 52, 72), gpuPower: J(s.gpuPower, 14, 300, 450),
+        gpuClock: J(s.gpuClock, 25, 2600, 2820), gpuVram: J(s.gpuVram, 0.1, 13, 16), ramUsed: J(s.ramUsed, 0.15, 20, 24),
+        fps: J(s.fps, 6, 110, 170), netDown: J(s.netDown, 14, 2, 240), netUp: J(s.netUp, 1.5, 0.4, 14),
+        cpuCores: s.cpuCores.map((x) => J(x, 14, 5, 100)),
+      });
+      s.gpuHotspot = s.gpuTemp + 11;
+      render(s);
+    };
+    step();
+    demoTimer = setInterval(step, 1000);
+  }
+  function stopDemo() { clearInterval(demoTimer); demoTimer = null; }
+
+  // -------------------------------------------------------------- demarrage
+  buildCores(16);
+  render({});
+  tickClock();
+  fit();
+  const reveal = () => requestAnimationFrame(() => stage.classList.add('ready'));
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(reveal);
+
+  if (bridge) {
+    bridge.onConfig(applyConfig);
+    bridge.onLayout((l) => { layout = l; fit(); });
+    bridge.onSensors((u) => {
+      if (cfg.demo || u.source === 'demo') { setStatus(true); return; }
+      setStatus(u.ok && !u.hint, u.hint || u.message);
+      if (u.ok && u.values) render(u.values);
+    });
+    bridge.getConfig().then(applyConfig).catch(() => {});
+  } else {
+    // Apercu navigateur : ?rotate=90 pour tester la rotation
+    const q = new URLSearchParams(location.search);
+    layout.rotate = parseInt(q.get('rotate') || '0', 10);
+    if (q.get('eco')) cfg.performance = 'eco';
+    fit();
+    applyConfig({});
+  }
+})();
