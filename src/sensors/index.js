@@ -1,10 +1,11 @@
 'use strict';
 // Choisit la source de capteurs et publie un instantane par seconde.
-// source = "auto"  : AIDA64 en priorite, LibreHardwareMonitor si AIDA64 ne repond pas
-//          "aida64" | "lhm" | "demo"
+// source = "auto"   : capteurs integres (gratuit), puis AIDA64, puis LHM externe
+//          "lhmlib" | "aida64" | "lhm" | "demo"
 
 const { EventEmitter } = require('events');
 const { Aida64Source } = require('./aida64');
+const { EmbeddedSource } = require('./embedded');
 const { LhmSource } = require('./lhm');
 const { mapSensors } = require('./mapper');
 
@@ -26,6 +27,7 @@ class SensorHub extends EventEmitter {
       this.timer = setInterval(() => this.emit('update', { source: 'demo', ok: true, message: 'Mode démo', values: null }), 1000);
       return;
     }
+    if (want === 'auto' || want === 'lhmlib') this.sources.push(new EmbeddedSource({ intervalMs: this.cfg.intervalMs }));
     if (want === 'auto' || want === 'aida64') this.sources.push(new Aida64Source({ intervalMs: this.cfg.intervalMs }));
     if (want === 'auto' || want === 'lhm') this.sources.push(new LhmSource({ url: this.cfg.lhmUrl, intervalMs: this.cfg.intervalMs }));
     for (const s of this.sources) {
@@ -54,8 +56,15 @@ class SensorHub extends EventEmitter {
       return;
     }
     const { values, used } = mapSensors(a.name, a.sensors, this.cfg);
-    this.lastMapped = { source: a.name, values, used, raw: a.sensors };
-    this.emit('update', { source: a.name, ok: true, message: (this.status[a.name] || {}).message, values });
+    const src = this.sources.find((s) => s.name === a.name);
+    const meta = (src && src.meta) || {};
+    let hint = null;
+    if (a.name === 'lhmlib' && values.cpuTemp == null) {
+      if (meta.admin === false) hint = 'Températures CPU : relancer avec les droits administrateur';
+      else if (meta.pawnio === false) hint = 'Températures CPU : pilote PawnIO non installé';
+    }
+    this.lastMapped = { source: a.name, values, used, raw: a.sensors, meta, hint };
+    this.emit('update', { source: a.name, ok: true, message: (this.status[a.name] || {}).message, hint, meta, values });
   }
 
   /** Pour la fenetre de diagnostic. */

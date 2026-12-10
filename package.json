@@ -1,19 +1,23 @@
 {
   "name": "orbit-dashboard",
-  "version": "1.0.0",
-  "description": "Dashboard capteurs PC pour écran de boîtier 1920x480 (design Orbit), alimenté par AIDA64",
+  "version": "1.1.0",
+  "description": "Dashboard capteurs PC pour écran de boîtier 1920x480 (design Orbit), capteurs gratuits via LibreHardwareMonitor",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "build:win": "electron-builder --win dir zip --x64",
-    "build:installer": "electron-builder --win nsis --x64"
+    "fetch-deps": "node tools/fetch-deps.js",
+    "build:helper": "node tools/build-helper.js",
+    "build:win": "electron-builder --win dir --x64",
+    "release": "node tools/make-release.js"
   },
   "author": "Dumpstack",
   "license": "UNLICENSED",
   "devDependencies": {
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "pe-library": "^2.0.3",
+    "resedit": "^2.0.3"
   },
   "productName": "Orbit Dashboard",
   "private": true,
@@ -46,6 +50,12 @@
       "createDesktopShortcut": false,
       "runAfterFinish": true,
       "installerIcon": "assets/icon.ico"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "bin/sensors",
+        "to": "sensors"
+      }
+    ]
   }
 }

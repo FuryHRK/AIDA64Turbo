@@ -5,6 +5,7 @@
 
 const { app, BrowserWindow, screen, Tray, Menu, nativeImage, ipcMain, shell } = require('electron');
 const path = require('path');
+const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const { Config } = require('./src/config');
 const { SensorHub } = require('./src/sensors');
@@ -156,12 +157,51 @@ ipcMain.handle('diag:snapshot', () => {
 ipcMain.handle('config:get', () => publicConfig());
 
 // ----------------------------------------------------------- demarrage auto ---
-function applyAutoStart() {
-  if (process.platform !== 'win32') return;
-  const opts = { openAtLogin: !!config.data.autoStart };
+// Installe par Installer.cmd : une tache planifiee "Orbit Dashboard" lance l'app
+// a l'ouverture de session AVEC les droits administrateur (necessaires aux
+// temperatures CPU), sans invite UAC. Sans installeur : demarrage classique.
+const TASK = 'Orbit Dashboard';
+let hasTask = false;
+
+function run(cmd, args) {
+  return new Promise((res) => execFile(cmd, args, { windowsHide: true }, (err, out) => res({ ok: !err, out: String(out || '') })));
+}
+
+function legacyLoginItem(on) {
+  const opts = { openAtLogin: on };
   if (process.env.PORTABLE_EXECUTABLE_FILE) opts.path = process.env.PORTABLE_EXECUTABLE_FILE;
   else if (!app.isPackaged) { opts.path = process.execPath; opts.args = [path.resolve(__dirname)]; }
   app.setLoginItemSettings(opts);
+}
+
+async function initAutoStart() {
+  if (process.platform !== 'win32') return;
+  hasTask = (await run('schtasks.exe', ['/Query', '/TN', TASK])).ok;
+  if (hasTask) legacyLoginItem(false); // la tache planifiee remplace l'ancienne entree "Run"
+  else legacyLoginItem(!!config.data.autoStart);
+}
+
+async function applyAutoStart() {
+  if (process.platform !== 'win32') return;
+  const on = !!config.data.autoStart;
+  if (!hasTask) { legacyLoginItem(on); return; }
+  const flag = on ? '/ENABLE' : '/DISABLE';
+  const r = await run('schtasks.exe', ['/Change', '/TN', TASK, flag]);
+  if (!r.ok) {
+    // Modifier la tache demande les droits admin si l'app ne les a pas.
+    await run('powershell.exe', ['-NoProfile', '-Command',
+      `Start-Process schtasks.exe -Verb RunAs -WindowStyle Hidden -ArgumentList '/Change','/TN','"${TASK}"','${flag}'`]);
+  }
+}
+
+/** Relance l'app avec les droits admin (via la tache planifiee si elle existe). */
+function relaunchAsAdmin() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  const cmd = hasTask
+    ? `Start-Sleep -Seconds 2; schtasks.exe /Run /TN '${TASK}'`
+    : `Start-Sleep -Seconds 2; Start-Process -FilePath '${exe.replace(/'/g, "''")}' -Verb RunAs`;
+  spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  app.quit();
 }
 
 // ------------------------------------------------------------------- tray ---
@@ -181,6 +221,9 @@ function rebuildTray() {
   const menu = Menu.buildFromTemplate([
     { label: 'Orbit Dashboard', enabled: false },
     { label: (lastUpdate && lastUpdate.message) || 'En attente des capteurs…', enabled: false },
+    ...(lastUpdate && lastUpdate.hint ? [{ label: lastUpdate.hint, enabled: false }] : []),
+    ...(lastUpdate && lastUpdate.meta && lastUpdate.meta.admin === false
+      ? [{ label: 'Relancer avec les droits administrateur', click: relaunchAsAdmin }] : []),
     { type: 'separator' },
     {
       label: 'Écran',
@@ -202,7 +245,7 @@ function rebuildTray() {
     },
     {
       label: 'Source des capteurs',
-      submenu: [['auto', 'Automatique (AIDA64, puis LHM)'], ['aida64', 'AIDA64'], ['lhm', 'LibreHardwareMonitor'], ['demo', 'Démo (valeurs simulées)']].map(([k, l]) => ({
+      submenu: [['auto', 'Automatique'], ['lhmlib', 'Capteurs intégrés (gratuit)'], ['aida64', 'AIDA64 (optionnel)'], ['lhm', 'Appli LibreHardwareMonitor'], ['demo', 'Démo (valeurs simulées)']].map(([k, l]) => ({
         label: l, type: 'radio', checked: c.source === k, click: () => setOpt({ source: k }, { restartHub: true }),
       })),
     },
@@ -232,7 +275,7 @@ app.on('second-instance', () => { if (win) win.reload(); });
 
 app.whenReady().then(() => {
   config = new Config(app.getPath('userData'));
-  applyAutoStart();
+  initAutoStart();
   startHub();
   createTray();
   // Au demarrage de Windows, l'ecran du boitier peut apparaitre quelques
@@ -256,7 +299,6 @@ app.whenReady().then(() => {
       config.load();
       const after = JSON.stringify([config.data.source, config.data.lhmUrl, config.data.intervalMs, config.data.sensors, config.data.network, config.data.cpuTopology]);
       if (before !== after) startHub();
-      applyAutoStart();
       if (win) win.webContents.send('config', publicConfig());
       placeWindow();
     }, 300);

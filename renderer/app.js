@@ -166,7 +166,7 @@
     bridge.onLayout((l) => { layout = l; fit(); });
     bridge.onSensors((u) => {
       if (cfg.demo || u.source === 'demo') { setStatus(true); return; }
-      setStatus(u.ok, u.message);
+      setStatus(u.ok && !u.hint, u.hint || u.message);
       if (u.ok && u.values) render(u.values);
     });
     bridge.getConfig().then(applyConfig).catch(() => {});

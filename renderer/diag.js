@@ -14,7 +14,11 @@
 
   function draw() {
     if (!last) return;
-    $('info').textContent = `Source : ${last.source || 'aucune'} — ${last.status || ''} — Configuration : ${last.configFile}`;
+    const m = last.meta || {};
+    const extra = last.source === 'lhmlib'
+      ? ` — Admin : ${m.admin ? 'oui' : 'non'} — PawnIO : ${m.pawnio ? 'installé' : 'absent'}${m.warning ? ' — ' + m.warning : ''}${last.hint ? ' — ' + last.hint : ''}`
+      : '';
+    $('info').textContent = `Source : ${last.source || 'aucune'} — ${last.status || ''}${extra} — Configuration : ${last.configFile}`;
     $('mapped').tBodies[0].innerHTML = Object.keys(LABELS).map((k) => {
       const v = last.values ? last.values[k] : null;
       const miss = v == null || (Array.isArray(v) && !v.length);

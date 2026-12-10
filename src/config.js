@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULTS = {
-  // "auto" (AIDA64 puis LibreHardwareMonitor), "aida64", "lhm" ou "demo"
+  // "auto" (capteurs integres gratuits, puis AIDA64, puis LHM externe),
+  // "lhmlib" (integres), "aida64", "lhm" (appli LibreHardwareMonitor) ou "demo"
   source: 'auto',
   intervalMs: 1000,
   lhmUrl: 'http://localhost:8085/data.json',

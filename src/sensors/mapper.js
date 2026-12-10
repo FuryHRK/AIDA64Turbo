@@ -159,16 +159,18 @@ function mapLhm(list, cfg) {
 
   const v = {};
   v.cpuLoad = num(find('cpuLoad', (s) => isCpu(s) && kind(s, 'load') && lbl(s, /CPU Total$/i)));
-  v.cpuTemp = num(find('cpuTemp', (s) => isCpu(s) && kind(s, 'temperature') && lbl(s, /(CPU Package|Core \(Tctl\/Tdie\))$/i)));
+  v.cpuTemp = num(find('cpuTemp', (s) => isCpu(s) && kind(s, 'temperature') && lbl(s, /(CPU Package|Core \(Tctl\/Tdie\)|Core Max)$/i)));
   v.cpuPower = num(find('cpuPower', (s) => isCpu(s) && kind(s, 'power') && lbl(s, /(CPU )?Package$/i)));
 
-  // Charge par coeur : "CPU Core #n" ou "CPU Core #n Thread #t"
+  // Charge par coeur : "CPU Core #n", "CPU Core #n Thread #t" ou "P-Core #n" / "E-Core #n"
+  // (P-cores d'abord, puis E-cores ; les threads d'un meme coeur sont moyennes)
   const perCore = new Map();
   for (const s of list) {
     if (!isCpu(s) || !kind(s, 'load')) continue;
-    const m = /Core #(\d+)(?: Thread #\d+)?$/i.exec(s.label);
+    const m = /(?:\b([PE])-)?Core #(\d+)(?: Thread #\d+)?$/i.exec(s.label);
     if (m && num(s) != null) {
-      const k = parseInt(m[1], 10);
+      const rank = (m[1] || '').toUpperCase() === 'E' ? 1000 : 0;
+      const k = rank + parseInt(m[2], 10);
       (perCore.get(k) || perCore.set(k, []).get(k)).push(num(s));
     }
   }
@@ -212,12 +214,14 @@ function mapLhm(list, cfg) {
   const nic = pickNic([...nics.values()], cfg.network);
   if (nic) { v.netDown = nic.down ?? null; v.netUp = nic.up ?? null; used.netDown = used.netUp = 'nic ' + nic.name; }
 
-  v.fps = null; // LHM ne fournit pas les IPS
+  // IPS : fournis par OrbitSensors.exe via RivaTuner (LHM seul n'en a pas)
+  const fps = find('fps', (s) => s.id === 'rtss/fps');
+  v.fps = fps ? num(fps) : null;
   return { values: v, used };
 }
 
 function mapSensors(source, list, cfg) {
-  const r = source === 'lhm' ? mapLhm(list, cfg) : mapAida(list, cfg);
+  const r = source === 'aida64' ? mapAida(list, cfg) : mapLhm(list, cfg);
   for (const k of KEYS) if (r.values[k] === undefined) r.values[k] = null;
   return r;
 }
