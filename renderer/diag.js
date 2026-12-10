@@ -15,8 +15,8 @@
   function draw() {
     if (!last) return;
     const m = last.meta || {};
-    const extra = last.source === 'lhmlib'
-      ? ` — Admin : ${m.admin ? 'oui' : 'non'} — PawnIO : ${m.pawnio ? 'installé' : 'absent'}${m.warning ? ' — ' + m.warning : ''}${last.hint ? ' — ' + last.hint : ''}`
+    const extra = (last.source === 'lhmlib' || last.source === 'hwinfo')
+      ? ` — HWiNFO : ${({ ok: 'actif', absent: 'absent', stale: 'en pause', off: 'désactivé' })[m.hwinfo] || '?'} — Admin : ${m.admin ? 'oui' : 'non'} — PawnIO : ${m.pawnio ? 'installé' : 'absent'}${m.warning ? ' — ' + m.warning : ''}${last.hint ? ' — ' + last.hint : ''}`
       : '';
     $('info').textContent = `Source : ${last.source || 'aucune'} — ${last.status || ''}${extra} — Configuration : ${last.configFile}`;
     $('mapped').tBodies[0].innerHTML = Object.keys(LABELS).map((k) => {

@@ -116,6 +116,9 @@ html, body { margin: 0; height: 100%; background: #01030a; overflow: hidden; cur
 }
 .status.show { opacity: .85; }
 .status::before { content: '●'; margin-right: 8px; animation: blk 1.2s steps(2) infinite; }
+.status.info { color: var(--muted); }
+.status.info.show { opacity: .55; }
+.status.info::before { content: '◦'; animation: none; }
 @keyframes blk { 0%, 100% { opacity: 1 } 50% { opacity: .2 } }
 
 /* --- mode eco : sans flou, nebuleuse figee --- */

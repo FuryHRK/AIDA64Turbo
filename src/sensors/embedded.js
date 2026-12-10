@@ -1,6 +1,7 @@
 'use strict';
-// Source principale, gratuite : OrbitSensors.exe (LibreHardwareMonitorLib embarquee,
-// + IPS via RivaTuner si present). Une ligne JSON par seconde sur stdout.
+// Source principale : OrbitSensors.exe. Il lit HWiNFO64 (memoire partagee) quand
+// HWiNFO tourne, sinon LibreHardwareMonitorLib embarquee ; + IPS via RivaTuner.
+// Une ligne JSON par seconde sur stdout.
 
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -17,7 +18,28 @@ function helperPath() {
   return candidates.find((p) => fs.existsSync(p)) || candidates[candidates.length - 1];
 }
 
-/** Convertit la sortie du helper au format "capteurs bruts" partage avec LHM. */
+function fpsEntry(msg) {
+  return typeof msg.fps === 'number'
+    ? [{ group: 'Fps', id: 'rtss/fps', label: `RivaTuner / Fps / ${msg.fpsApp || ''}`, text: `${msg.fps} FPS`, value: msg.fps, unit: 'FPS' }]
+    : [];
+}
+
+/** Lectures HWiNFO -> capteurs bruts. */
+function hwinfoToRaw(msg) {
+  const out = (msg.readings || []).map((r) => ({
+    group: r.type,
+    id: `${r.sensor} / ${r.label}`,
+    label: `${r.sensor} / ${r.label}`,
+    sensor: r.sensor,
+    name: r.label,
+    text: r.value == null ? '' : `${r.value} ${r.unit || ''}`.trim(),
+    value: typeof r.value === 'number' ? r.value : null,
+    unit: r.unit || '',
+  }));
+  return out.concat(fpsEntry(msg));
+}
+
+/** Convertit la sortie LHM du helper au format "capteurs bruts" partage avec LHM. */
 function toRaw(msg) {
   const out = (msg.sensors || []).map((s) => ({
     group: s.type,
@@ -27,21 +49,21 @@ function toRaw(msg) {
     value: typeof s.value === 'number' ? s.value : null,
     unit: UNITS[s.type] || '',
   }));
-  if (typeof msg.fps === 'number') {
-    out.push({ group: 'Fps', id: 'rtss/fps', label: `RivaTuner / Fps / ${msg.fpsApp || ''}`, text: `${msg.fps} FPS`, value: msg.fps, unit: 'FPS' });
-  }
-  return out;
+  return out.concat(fpsEntry(msg));
 }
 
 class EmbeddedSource extends EventEmitter {
-  constructor({ intervalMs = 1000 } = {}) {
+  /** mode : 'auto' (HWiNFO puis LHM), 'hwinfo' (HWiNFO seul) ou 'lhm' (LHM seul) */
+  constructor({ intervalMs = 1000, mode = 'auto' } = {}) {
     super();
-    this.name = 'lhmlib';
+    this.name = 'embedded';
+    this.mode = mode;
+    this.currentSrc = null; // 'hwinfo' | 'lhmlib'
     this.intervalMs = intervalMs;
     this.child = null;
     this.buf = '';
     this.stopped = false;
-    this.meta = { admin: null, pawnio: null, warning: null };
+    this.meta = { admin: null, pawnio: null, warning: null, hwinfo: null };
     this.lastErr = '';
   }
 
@@ -60,7 +82,10 @@ class EmbeddedSource extends EventEmitter {
       this.emit('status', { ok: false, message: 'OrbitSensors.exe introuvable' });
       return;
     }
-    this.child = spawn(exe, ['--interval', String(this.intervalMs), '--parent', String(process.pid)], {
+    const args = ['--interval', String(this.intervalMs), '--parent', String(process.pid)];
+    if (this.mode === 'lhm') args.push('--no-hwinfo');
+    if (this.mode === 'hwinfo') args.push('--hwinfo-only');
+    this.child = spawn(exe, args, {
       windowsHide: true, cwd: path.dirname(exe), stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.child.stdout.setEncoding('utf8');
@@ -86,10 +111,21 @@ class EmbeddedSource extends EventEmitter {
       if (!line.startsWith('{')) continue;
       try {
         const msg = JSON.parse(line);
-        this.meta = { admin: !!msg.admin, pawnio: !!msg.pawnio, warning: msg.warning || null };
-        const raw = toRaw(msg);
-        this.emit('status', { ok: true, message: 'Capteurs intégrés (LibreHardwareMonitor)' });
-        this.emit('sensors', raw);
+        this.meta = { admin: !!msg.admin, pawnio: !!msg.pawnio, warning: msg.warning || null, hwinfo: msg.hwinfo || null };
+        if (msg.src === 'hwinfo') {
+          this.currentSrc = 'hwinfo';
+          this.emit('status', { ok: true, message: 'HWiNFO64' });
+          this.emit('sensors', hwinfoToRaw(msg), 'hwinfo');
+        } else if (msg.src === 'lhm') {
+          this.currentSrc = 'lhmlib';
+          this.emit('status', { ok: true, message: 'Capteurs intégrés (LibreHardwareMonitor)' });
+          this.emit('sensors', toRaw(msg), 'lhmlib');
+        } else {
+          this.currentSrc = null;
+          this.emit('status', { ok: false, message: msg.hwinfo === 'stale'
+            ? 'HWiNFO : mémoire partagée arrêtée (limite 12 h de la version gratuite ?)'
+            : 'HWiNFO64 introuvable (lancé ? « Shared Memory Support » activé ?)' });
+        }
       } catch (_) { /* ligne incomplete */ }
     }
     if (this.buf.length > 4 * 1024 * 1024) this.buf = '';
@@ -102,4 +138,4 @@ class EmbeddedSource extends EventEmitter {
   }
 }
 
-module.exports = { EmbeddedSource, toRaw };
+module.exports = { EmbeddedSource, toRaw, hwinfoToRaw };

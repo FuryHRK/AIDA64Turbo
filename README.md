@@ -2,7 +2,7 @@
 
 Dashboard capteurs pour l'écran 1920×480 du boîtier, design **Orbit** (série bleue) : planète et halo, lune, étoiles en parallaxe, horloge au centre, CPU à gauche, GPU à droite.
 
-**100 % gratuit, rien d'autre à installer** : les capteurs sont lus par [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), intégré à l'application. AIDA64 reste utilisable en option si vous l'avez.
+**Source par défaut : [HWiNFO64](https://www.hwinfo.com)** (gratuit), lu via sa mémoire partagée. Si HWiNFO n'est pas lancé, ou si sa mémoire partagée s'arrête (limite de 12 h de la version gratuite), le dashboard bascule tout seul sur [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), intégré à l'application. AIDA64 reste utilisable en option.
 
 ![Aperçu](docs/apercu.png)
 
@@ -10,7 +10,7 @@ Dashboard capteurs pour l'écran 1920×480 du boîtier, design **Orbit** (série
 
 ## 1. Installation
 
-1. Décompresser `Orbit-Dashboard-1.1.0-win-x64.zip` n'importe où.
+1. Décompresser `Orbit-Dashboard-1.2.0-win-x64.zip` n'importe où.
 2. Double-cliquer **`Installer.cmd`** et accepter la demande d'autorisation Windows (une seule fois). L'installeur :
    - copie l'application dans `%LOCALAPPDATA%\Programs\Orbit Dashboard` ;
    - installe le pilote **PawnIO** (gratuit, signé, le même que LibreHardwareMonitor et FanControl) : il donne accès aux températures, à la puissance et aux fréquences du CPU ;
@@ -22,9 +22,21 @@ Le dashboard trouve tout seul l'écran allongé (rapport largeur/hauteur ≥ 2,8
 
 Pour désinstaller : **`Desinstaller.cmd`** (il propose aussi de retirer PawnIO).
 
+### Réglages HWiNFO64 (source par défaut)
+
+1. Installer [HWiNFO64](https://www.hwinfo.com/download/) (version gratuite).
+2. Au lancement, cocher **Sensors-only**, puis **Start**.
+3. Ouvrir **Settings** (roue dentée en bas de la fenêtre Sensors, ou *Configure* au démarrage) :
+   - onglet **General / User Interface** : cocher **Shared Memory Support** ;
+   - cocher **Auto Start** (lancement avec Windows), **Minimize Main Window on Startup**, **Minimize Sensors on Startup** et **Show Sensors on Startup** ;
+   - **OK**, puis redémarrer HWiNFO.
+4. C'est tout : le dashboard le détecte en moins d'une seconde (menu › *Diagnostic capteurs* affiche « HWiNFO : actif »).
+
+> **Limite de la version gratuite** : HWiNFO coupe la mémoire partagée au bout de 12 h. Le dashboard passe alors sur les capteurs intégrés et affiche discrètement « HWiNFO en pause · capteurs intégrés » sous le titre. Il revient sur HWiNFO dès que celui-ci est relancé (ou à la prochaine ouverture de session). La version Pro de HWiNFO n'a pas cette limite.
+
 ### IPS (images par seconde) — optionnel
 
-La case **IPS** se remplit si **RivaTuner Statistics Server** tourne (gratuit, installé avec MSI Afterburner). Le dashboard lit le compteur du jeu au premier plan. Sans RivaTuner, la case affiche « — ».
+La case **IPS** se remplit si **RivaTuner Statistics Server** tourne (gratuit, installé avec MSI Afterburner) : le dashboard lit le compteur du jeu au premier plan. À défaut, il utilise la valeur *Framerate* de HWiNFO si elle existe. Sinon la case affiche « — ».
 
 ### Côté Windows
 
@@ -36,7 +48,8 @@ La case **IPS** se remplit si **RivaTuner Statistics Server** tourne (gratuit, i
 
 | Source | Coût | Remarque |
 |---|---|---|
-| **Capteurs intégrés** (par défaut) | Gratuit | LibreHardwareMonitorLib embarquée (`OrbitSensors.exe`) + IPS via RivaTuner |
+| **HWiNFO64** (par défaut) | Gratuit | Mémoire partagée activée dans HWiNFO, voir plus haut |
+| **Capteurs intégrés** (repli automatique) | Gratuit | LibreHardwareMonitorLib embarquée (`OrbitSensors.exe`), rien à configurer |
 | AIDA64 | Payant | Optionnel : *Préférences › Surveillance matérielle › Applications externes › Activer la mémoire partagée* |
 | Appli LibreHardwareMonitor | Gratuit | Si vous la faites déjà tourner : *Options › Remote Web Server › Run* (port 8085) |
 
@@ -54,7 +67,7 @@ Clic sur l'icône Orbit près de l'horloge Windows :
 |---|---|
 | Écran | Automatique, ou choisir l'écran à la main |
 | Rotation | Automatique, 0°, 90°, 180°, 270° |
-| Source des capteurs | Automatique, Capteurs intégrés, AIDA64, Appli LibreHardwareMonitor, Démo |
+| Source des capteurs | Automatique (HWiNFO, sinon intégrés), HWiNFO64 uniquement, Capteurs intégrés, AIDA64, Appli LibreHardwareMonitor, Démo |
 | Mode éco | Supprime le flou des panneaux et ralentit les étoiles (moins de GPU) |
 | Toujours au premier plan | Garde le dashboard au-dessus si une fenêtre est déplacée sur cet écran |
 | Lancer au démarrage de Windows | Active ou désactive la tâche planifiée |
@@ -68,7 +81,7 @@ Le fichier est créé au premier lancement. Les modifications sont appliquées d
 
 ```jsonc
 {
-  "source": "auto",            // "auto" | "lhmlib" (intégrés) | "aida64" | "lhm" | "demo"
+  "source": "auto",            // "auto" | "hwinfo" | "lhmlib" (intégrés) | "aida64" | "lhm" | "demo"
   "display": "auto",           // ou numéro d'écran : 1, 2, 3…
   "rotate": "auto",            // ou 0, 90, 180, 270
   "performance": "full",       // "eco" = sans flou
@@ -88,7 +101,7 @@ Le fichier est créé au premier lancement. Les modifications sont appliquées d
 
 1. Menu › **Diagnostic capteurs…**
 2. La table *Valeurs affichées* indique en ambre ce qui n'est pas trouvé.
-3. Chercher le bon capteur dans *Tous les capteurs* (filtre en haut), noter son **identifiant** (ex. `/intelcpu/0/temperature/0`, ou `TCPU` avec AIDA64) et l'ajouter dans `"sensors"` du `config.json`.
+3. Chercher le bon capteur dans *Tous les capteurs* (filtre en haut), noter son **identifiant** (ex. `CPU [#0]: Intel Core i7-13700KF: DTS / CPU Package` avec HWiNFO, `/intelcpu/0/temperature/0` avec les capteurs intégrés) et l'ajouter dans `"sensors"` du `config.json`.
    Clés possibles : `cpuLoad`, `cpuTemp`, `cpuPower`, `cpuClockP`, `cpuClockE`, `gpuLoad`, `gpuTemp`, `gpuHotspot`, `gpuPower`, `gpuClock`, `gpuVram`, `ramUsed`, `fps`.
 4. Le bouton **Copier tout** permet de m'envoyer la liste si besoin.
 
@@ -97,7 +110,7 @@ Le fichier est créé au premier lancement. Les modifications sont appliquées d
 - **Fenêtre au pixel près** sur l'écran secondaire : placement, plein écran sans bordure, pas de focus, repositionnement automatique quand l'écran apparaît en retard au démarrage ou change de résolution.
 - **Lancement au démarrage**, menu de zone de notification et rechargement de la config intégrés.
 - **Le design de la maquette tourne tel quel** (HTML/CSS) : flou des panneaux, halo, parallaxe.
-- **Capteurs sans module natif Node** : un petit exécutable .NET Framework (`OrbitSensors.exe`, fourni avec Windows 10/11) lit LibreHardwareMonitorLib et RivaTuner, et envoie une ligne JSON par seconde à l'application.
+- **Capteurs sans module natif Node** : un petit exécutable .NET Framework (`OrbitSensors.exe`, fourni avec Windows 10/11) lit HWiNFO (ou LibreHardwareMonitorLib) et RivaTuner, et envoie une ligne JSON par seconde à l'application.
 
 Coût : environ 120 Mo sur disque et 100 à 150 Mo de RAM. Le rendu passe par le GPU, avec des animations limitées aux transformations et opacités, ce qui reste négligeable pour une RTX 4090. Le *Mode éco* réduit encore la charge.
 
@@ -119,7 +132,7 @@ npm run release       # release/Orbit-Dashboard-<version>-win-x64.zip
 main.js                  fenêtre, écran cible, zone de notification, démarrage auto
 preload.js               pont sécurisé vers l'interface
 src/config.js            config.json (valeurs par défaut + rechargement)
-sensor-helper/OrbitSensors.cs  lecteur de capteurs (LibreHardwareMonitorLib + RivaTuner)
+sensor-helper/OrbitSensors.cs  lecteur de capteurs (HWiNFO, sinon LibreHardwareMonitorLib ; + RivaTuner)
 src/sensors/embedded.js  lance OrbitSensors.exe (source par défaut)
 src/sensors/aida-reader.ps1  lecture mémoire partagée / registre AIDA64 (optionnel)
 src/sensors/aida64.js    source AIDA64 (optionnelle)

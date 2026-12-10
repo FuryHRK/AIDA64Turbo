@@ -108,10 +108,11 @@
     setText('netUp', dec(v.netUp, 1));
   }
 
-  function setStatus(okState, message) {
+  function setStatus(okState, message, level) {
     const el = $('status');
     el.textContent = okState ? '' : (message || 'Capteurs indisponibles');
     el.classList.toggle('show', !okState);
+    el.classList.toggle('info', !okState && level === 'info');
   }
 
   function applyConfig(c) {
@@ -166,7 +167,7 @@
     bridge.onLayout((l) => { layout = l; fit(); });
     bridge.onSensors((u) => {
       if (cfg.demo || u.source === 'demo') { setStatus(true); return; }
-      setStatus(u.ok && !u.hint, u.hint || u.message);
+      setStatus(u.ok && !u.hint, u.hint || u.message, u.hint ? u.hintLevel : 'warn');
       if (u.ok && u.values) render(u.values);
     });
     bridge.getConfig().then(applyConfig).catch(() => {});

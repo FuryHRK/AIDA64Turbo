@@ -220,8 +220,80 @@ function mapLhm(list, cfg) {
   return { values: v, used };
 }
 
+// ---------------------------------------------------------------- HWiNFO64 ----
+// Libelles d'origine HWiNFO (anglais, quelle que soit la langue de HWiNFO).
+function mapHwinfo(list, cfg) {
+  const used = {};
+  const byId = new Map(list.map((s) => [s.id, s]));
+  const find = (key, test) => {
+    const forced = cfg.sensors && cfg.sensors[key];
+    const s = forced ? byId.get(forced) : list.find((x) => num(x) != null && test(x));
+    if (s && num(s) != null) { used[key] = s.id; return s; }
+    return null;
+  };
+  const isCpu = (s) => /^CPU \[#0\]/i.test(s.sensor);
+  const isGpu = (s) => /^GPU \[#0\]/i.test(s.sensor);
+  const name = (s, re) => re.test(s.name);
+
+  const v = {};
+  v.cpuLoad = num(find('cpuLoad', (s) => isCpu(s) && name(s, /^Total CPU Usage$/i)));
+  v.cpuTemp = num(find('cpuTemp', (s) => isCpu(s) && s.group === 'temp' && name(s, /^CPU Package$/i)))
+    ?? num(find('cpuTemp', (s) => isCpu(s) && s.group === 'temp' && name(s, /^(Core Max|CPU \(Tctl\/Tdie\))$/i)));
+  v.cpuPower = num(find('cpuPower', (s) => isCpu(s) && s.group === 'power' && name(s, /^CPU Package Power$/i)));
+
+  // Charge par coeur : "P-core 0 T0 Usage", "E-core 8 Usage", "Core 3 T1 Usage"...
+  const perCore = new Map();
+  const pc = [], ec = [];
+  for (const s of list) {
+    if (!isCpu(s) || num(s) == null) continue;
+    let m = /^(?:([PE])-core|Core) (\d+)(?: T\d+)? Usage$/i.exec(s.name);
+    if (m && s.group === 'usage') {
+      const k = ((m[1] || '').toUpperCase() === 'E' ? 1000 : 0) + parseInt(m[2], 10);
+      (perCore.get(k) || perCore.set(k, []).get(k)).push(num(s));
+      continue;
+    }
+    m = /^(?:([PE])-core|Core) (\d+) Clock/i.exec(s.name);
+    if (m && s.group === 'clock') {
+      const kind = (m[1] || '').toUpperCase();
+      if (kind === 'E' || (!kind && parseInt(m[2], 10) >= cfg.cpuTopology.pCores)) ec.push(num(s)); else pc.push(num(s));
+    }
+  }
+  v.cpuCores = [...perCore.keys()].sort((a, b) => a - b).map((k) => avg(perCore.get(k)))
+    .slice(0, cfg.cpuTopology.pCores + cfg.cpuTopology.eCores);
+  v.cpuClockP = pc.length ? max(pc) / 1000 : null;
+  v.cpuClockE = ec.length ? max(ec) / 1000 : null;
+  if (pc.length) used.cpuClockP = 'P-core n Clock';
+  if (ec.length) used.cpuClockE = 'E-core n Clock';
+
+  v.gpuLoad = num(find('gpuLoad', (s) => isGpu(s) && name(s, /^GPU Core Load$/i)));
+  v.gpuTemp = num(find('gpuTemp', (s) => isGpu(s) && s.group === 'temp' && name(s, /^GPU Temperature$/i)));
+  v.gpuHotspot = num(find('gpuHotspot', (s) => isGpu(s) && s.group === 'temp' && name(s, /^GPU Hot ?Spot Temperature$/i)));
+  v.gpuPower = num(find('gpuPower', (s) => isGpu(s) && s.group === 'power' && /W/i.test(s.unit) && name(s, /^(GPU Power|Total Board Power)$/i)));
+  v.gpuClock = num(find('gpuClock', (s) => isGpu(s) && s.group === 'clock' && name(s, /^GPU Clock$/i)));
+  const vr = find('gpuVram', (s) => isGpu(s) && name(s, /^(GPU Memory Allocated|GPU D3D Memory Dedicated)$/i));
+  v.gpuVram = vr ? toGB(num(vr), vr.unit || 'MB') : null;
+
+  const ram = find('ramUsed', (s) => /^System:/i.test(s.sensor) && name(s, /^Physical Memory Used$/i));
+  v.ramUsed = ram ? toGB(num(ram), ram.unit || 'MB') : null;
+
+  const nics = new Map();
+  for (const s of list) {
+    if (!/^Network:/i.test(s.sensor)) continue;
+    const n = nics.get(s.sensor) || { key: s.sensor, name: s.sensor.replace(/^Network:\s*/i, '') };
+    if (/^Current DL rate$/i.test(s.name)) n.down = toMbps(num(s), s.unit || 'KB/s');
+    if (/^Current UP rate$/i.test(s.name)) n.up = toMbps(num(s), s.unit || 'KB/s');
+    nics.set(s.sensor, n);
+  }
+  const nic = pickNic([...nics.values()].filter((n) => n.down != null || n.up != null), cfg.network);
+  if (nic) { v.netDown = nic.down ?? null; v.netUp = nic.up ?? null; used.netDown = used.netUp = nic.key; }
+
+  const fps = find('fps', (s) => s.id === 'rtss/fps') || find('fps', (s) => /^Framerate/i.test(s.name) && num(s) > 0);
+  v.fps = fps ? num(fps) : null;
+  return { values: v, used };
+}
+
 function mapSensors(source, list, cfg) {
-  const r = source === 'aida64' ? mapAida(list, cfg) : mapLhm(list, cfg);
+  const r = source === 'aida64' ? mapAida(list, cfg) : source === 'hwinfo' ? mapHwinfo(list, cfg) : mapLhm(list, cfg);
   for (const k of KEYS) if (r.values[k] === undefined) r.values[k] = null;
   return r;
 }

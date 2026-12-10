@@ -245,7 +245,7 @@ function rebuildTray() {
     },
     {
       label: 'Source des capteurs',
-      submenu: [['auto', 'Automatique'], ['lhmlib', 'Capteurs intégrés (gratuit)'], ['aida64', 'AIDA64 (optionnel)'], ['lhm', 'Appli LibreHardwareMonitor'], ['demo', 'Démo (valeurs simulées)']].map(([k, l]) => ({
+      submenu: [['auto', 'Automatique (HWiNFO, sinon intégrés)'], ['hwinfo', 'HWiNFO64 uniquement'], ['lhmlib', 'Capteurs intégrés (LibreHardwareMonitor)'], ['aida64', 'AIDA64 (optionnel)'], ['lhm', 'Appli LibreHardwareMonitor'], ['demo', 'Démo (valeurs simulées)']].map(([k, l]) => ({
         label: l, type: 'radio', checked: c.source === k, click: () => setOpt({ source: k }, { restartHub: true }),
       })),
     },
