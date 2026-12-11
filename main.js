@@ -135,7 +135,7 @@ function publicConfig() {
   return {
     title: c.title, cpuName: c.cpuName, gpuName: c.gpuName,
     vramTotalGB: c.vramTotalGB, ramTotalGB: c.ramTotalGB, gpuPowerMaxW: c.gpuPowerMaxW,
-    performance: c.performance, alerts: c.alerts, cpuTopology: c.cpuTopology,
+    performance: c.performance, alerts: c.alerts, cpuTopology: c.cpuTopology, background: c.background,
     demo: effSource() === 'demo',
   };
 }
@@ -247,6 +247,12 @@ function rebuildTray() {
       label: 'Source des capteurs',
       submenu: [['auto', 'Automatique (HWiNFO, sinon intégrés)'], ['hwinfo', 'HWiNFO64 uniquement'], ['lhmlib', 'Capteurs intégrés (LibreHardwareMonitor)'], ['aida64', 'AIDA64 (optionnel)'], ['lhm', 'Appli LibreHardwareMonitor'], ['demo', 'Démo (valeurs simulées)']].map(([k, l]) => ({
         label: l, type: 'radio', checked: c.source === k, click: () => setOpt({ source: k }, { restartHub: true }),
+      })),
+    },
+    {
+      label: 'Fond',
+      submenu: [['orbit', 'Orbite (horizon planétaire)'], ['planets', 'Système (planètes en orbite)'], ['blackhole', 'Trou noir']].map(([k, l]) => ({
+        label: l, type: 'radio', checked: c.background === k, click: () => setOpt({ background: k }),
       })),
     },
     { label: 'Mode éco (sans flou)', type: 'checkbox', checked: c.performance === 'eco', click: (i) => setOpt({ performance: i.checked ? 'eco' : 'full' }) },

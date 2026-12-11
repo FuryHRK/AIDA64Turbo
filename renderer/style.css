@@ -76,41 +76,139 @@ html, body { margin: 0; height: 100%; background: #01030a; overflow: hidden; cur
 }
 @keyframes mo { 0%, 100% { transform: translate(0, 0) } 50% { transform: translate(-40px, 10px) } }
 
-/* --- grille --- */
-.grid {
-  position: relative; height: 100%; box-sizing: border-box; padding: 24px 28px;
-  display: grid; grid-template-columns: minmax(0, 1fr) 560px minmax(0, 1fr); gap: 22px;
+/* --- choix du fond --- */
+.bg { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 0; isolation: isolate; }
+body.bg-orbit .bg-orbit, body.bg-planets .bg-planets, body.bg-blackhole .bg-blackhole { display: block; }
+
+/* --- fond "planets" --- */
+.orbits { left: 0; top: 0; }
+.orbits ellipse { fill: none; stroke: rgba(124, 196, 255, .10); stroke-width: 1; }
+.sun-corona {
+  left: 960px; top: 150px; width: 900px; height: 560px; margin: -280px 0 0 -450px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(150, 200, 255, .30), rgba(70, 120, 255, .12) 35%, rgba(40, 60, 200, .05) 60%, transparent);
+  will-change: opacity, transform; animation: corona 9s ease-in-out infinite;
 }
-.card { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@keyframes corona { 0%, 100% { opacity: .8; transform: scale(1) } 50% { opacity: 1; transform: scale(1.06) } }
+.sun {
+  left: 960px; top: 150px; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; z-index: 2;
+  background: radial-gradient(circle, #ffffff 0%, #e6f3ff 35%, #8cc8ff 70%, rgba(124, 196, 255, 0) 100%);
+  box-shadow: 0 0 30px 10px rgba(160, 210, 255, .65), 0 0 90px 30px rgba(90, 150, 255, .35);
+}
+.pl {
+  position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform;
+  --lx: 0%;
+  box-shadow: inset -2px -2px 6px rgba(0, 0, 0, .45);
+}
+.p-ice    { width: 18px; height: 18px; margin: -9px 0 0 -9px;   background: radial-gradient(circle at calc(50% - var(--lx)) 38%, #f2f8ff, #9cc6f2 45%, #2b4f7f 100%); }
+.p-rust   { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: radial-gradient(circle at calc(50% - var(--lx)) 38%, #ffe2c4, #d9894f 45%, #5a2a14 100%); }
+.p-giant  { width: 42px; height: 42px; margin: -21px 0 0 -21px; background:
+              repeating-linear-gradient(8deg, rgba(255, 255, 255, .0) 0 5px, rgba(255, 255, 255, .08) 5px 7px),
+              radial-gradient(circle at calc(50% - var(--lx)) 38%, #fff4dc, #d9b98a 40%, #6b4e2e 100%); }
+.p-giant .ring {
+  position: absolute; left: 50%; top: 50%; width: 92px; height: 22px; margin: -11px 0 0 -46px; border-radius: 50%;
+  border: 3px solid rgba(230, 210, 170, .55); box-shadow: 0 0 0 2px rgba(230, 210, 170, .15); transform: rotate(-14deg);
+}
+.p-teal   { width: 24px; height: 24px; margin: -12px 0 0 -12px; background: radial-gradient(circle at calc(50% - var(--lx)) 38%, #e6fffb, #4fd1c5 45%, #0f4a52 100%); }
+.p-violet { width: 16px; height: 16px; margin: -8px 0 0 -8px;   background: radial-gradient(circle at calc(50% - var(--lx)) 38%, #f1e6ff, #9a7cff 45%, #2c1f66 100%); }
+
+/* --- fond "blackhole" --- */
+.bh-glow {
+  left: 960px; top: 150px; width: 1500px; height: 560px; margin: -280px 0 0 -750px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(90, 140, 255, .22), rgba(60, 60, 200, .08) 55%, transparent);
+}
+.bh-disk { left: 960px; top: 150px; width: 0; height: 0; }
+.bh-disk .spin {
+  position: absolute; width: 1240px; height: 1240px; left: -620px; top: -620px; border-radius: 50%;
+  /* anneau : transparent au centre (horizon) et a l'exterieur, brillant pres du bord interne */
+  background:
+    conic-gradient(from 0deg, rgba(255,255,255,.0), rgba(190,225,255,.55) 8%, rgba(120,170,255,.15) 17%, rgba(220,240,255,.6) 27%, rgba(110,150,255,.12) 38%,
+                   rgba(200,230,255,.5) 50%, rgba(120,170,255,.18) 61%, rgba(235,245,255,.65) 72%, rgba(110,150,255,.12) 84%, rgba(190,225,255,.5) 93%, rgba(255,255,255,0));
+  -webkit-mask: radial-gradient(closest-side, transparent 0 12%, #000 13%, rgba(0,0,0,.7) 20%, rgba(0,0,0,.25) 40%, rgba(0,0,0,.08) 60%, transparent 80%);
+          mask: radial-gradient(closest-side, transparent 0 12%, #000 13%, rgba(0,0,0,.7) 20%, rgba(0,0,0,.25) 40%, rgba(0,0,0,.08) 60%, transparent 80%);
+  will-change: transform;
+  animation: bhspin 28s linear infinite;
+}
+/* Disque vu presque par la tranche : l'ecrasement vertical est porte par le conteneur. */
+.bh-disk { transform: scaleY(.075); }
+.bh-front { clip-path: inset(0 -2000px -2000px -2000px); }
+.bh-front .spin { filter: brightness(1.35); }
+@keyframes bhspin { to { transform: rotate(360deg) } }
+
+/* Lumiere du disque deviee au-dessus et au-dessous du trou (anneau d'Einstein) */
+.bh-lens { left: 960px; top: 150px; width: 0; height: 0; }
+.bh-lens .spin {
+  position: absolute; width: 230px; height: 230px; left: -115px; top: -115px; border-radius: 50%;
+  background: conic-gradient(from 90deg, rgba(200,230,255,.9), rgba(120,170,255,.35) 12%, rgba(230,245,255,.85) 25%, rgba(110,150,255,.3) 40%,
+                             rgba(210,235,255,.85) 50%, rgba(120,170,255,.35) 62%, rgba(230,245,255,.9) 75%, rgba(110,150,255,.3) 90%, rgba(200,230,255,.9));
+  -webkit-mask: radial-gradient(closest-side, transparent 0 63%, #000 67%, rgba(0,0,0,.55) 78%, transparent 100%);
+          mask: radial-gradient(closest-side, transparent 0 63%, #000 67%, rgba(0,0,0,.55) 78%, transparent 100%);
+  filter: blur(1.5px);
+  will-change: transform;
+  animation: bhspin 18s linear infinite reverse;
+}
+.bh-core {
+  left: 960px; top: 150px; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
+  background: radial-gradient(circle, #000 0 86%, #02040c 92%, rgba(2, 4, 12, 0) 100%);
+  box-shadow: 0 0 0 1.5px rgba(220, 240, 255, .75), 0 0 18px 4px rgba(150, 200, 255, .55), 0 0 60px 14px rgba(80, 130, 255, .25);
+}
+/* Lisibilite de la date devant le disque */
+
+
+/* --- grille (v1.3 : sans horloge, tout agrandi) --- */
+.grid {
+  position: relative; height: 100%; box-sizing: border-box; padding: 18px 22px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 470px minmax(0, 1fr); gap: 20px;
+}
+.card { padding: 16px 24px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .head { display: flex; justify-content: space-between; align-items: baseline; }
-.head .name { font-size: 16px; font-weight: 600; letter-spacing: .24em; color: var(--accent); }
-.body { flex: 1; display: flex; gap: 22px; align-items: center; }
-.gauge { position: relative; width: 200px; height: 200px; flex: none; }
+.head .name { font-size: 22px; font-weight: 700; letter-spacing: .26em; color: var(--accent); }
+.head .model { font-size: 14px; letter-spacing: .12em; }
+.body { flex: 1; display: flex; gap: 22px; align-items: center; min-height: 0; }
+.gauge { position: relative; width: 270px; height: 270px; flex: none; }
+.gauge svg { width: 270px; height: 270px; }
 .gauge svg { transform: rotate(135deg); }
 .gauge .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.gauge .big { font-size: 58px; line-height: 1; }
-.gauge .big small { font-size: 22px; color: var(--muted); }
-.ring { filter: drop-shadow(0 0 8px var(--accent)); }
-.stats { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; column-gap: 14px; }
-.stats .v { font-size: 28px; transition: color .6s, text-shadow .6s; }
-.stats .v.hot { color: var(--amber); text-shadow: 0 0 14px rgba(255, 196, 107, .55); }
+.gauge .big { font-size: 92px; line-height: .95; font-weight: 500; letter-spacing: -.02em; }
+.gauge .big small { font-size: 30px; color: var(--muted); margin-left: 2px; }
+.gauge .lb { font-size: 14px; margin-top: 6px; }
+.ring { filter: drop-shadow(0 0 10px var(--accent)); }
+.stats > div { white-space: nowrap; }
+.stats { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; column-gap: 18px; }
+.stats .lb { font-size: 13px; letter-spacing: .16em; margin-bottom: 4px; }
+.stats .v { font-size: 44px; line-height: 1; font-weight: 500; transition: color .6s, text-shadow .6s; }
+.stats .u { font-size: 17px; color: var(--muted); margin-left: 5px; }
+.stats .sep { color: var(--muted); font-size: 28px; margin: 0 4px; }
+body.shot * { transition: none !important; }
+.stats .v.hot { color: var(--amber); text-shadow: 0 0 16px rgba(255, 196, 107, .55); }
 
-.cores { display: flex; gap: 4px; height: 44px; align-items: flex-end; }
-.cores > div { flex: 1; min-height: 2px; }
-.vram { display: flex; gap: 3px; height: 10px; margin-bottom: 4px; }
-.vram > div { flex: 1; background: var(--off); transition: background .5s; }
-.vram > div.on { background: var(--accent); }
+.cores { display: flex; gap: 5px; height: 56px; align-items: flex-end; }
+.cores > div { flex: 1; min-height: 3px; border-radius: 2px 2px 0 0; }
+.vram { display: flex; gap: 3px; height: 16px; margin: 0 0 6px; }
+.vram > div { flex: 1; background: var(--off); border-radius: 1px; transition: background .5s, box-shadow .5s; }
+.vram > div.on { background: var(--accent); box-shadow: 0 0 6px rgba(124, 196, 255, .5); }
 
-.mid { display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; min-width: 0; position: relative; }
-.title { font-size: 14px; font-weight: 600; letter-spacing: .5em; color: var(--accent); }
-.clock { font-size: 120px; line-height: 1; letter-spacing: -.02em; color: var(--text); text-shadow: 0 0 30px #7cc4ff88; }
-.clock span { font-size: 34px; color: var(--muted); }
-.date { font-size: 20px; color: var(--muted); text-transform: capitalize; letter-spacing: .06em; }
-.strip { width: 100%; box-sizing: border-box; padding: 14px 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; font-size: 22px; text-align: left; }
-.strip .fps { color: var(--accent); }
+.mid { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; min-width: 0; position: relative; }
+.title { font-size: 15px; font-weight: 600; letter-spacing: .5em; color: var(--accent); text-align: center; padding-top: 6px; }
+
+.sysbox { padding: 18px 22px 16px; display: flex; flex-direction: column; gap: 14px; }
+.ramhead { display: flex; align-items: baseline; gap: 12px; }
+.ramhead .lb { font-size: 14px; flex: none; }
+.ramval { font-size: 36px; line-height: 1; flex: 1; }
+.ramval .u { font-size: 18px; }
+.rampct { font-size: 22px; color: var(--accent); }
+.bar { position: relative; height: 16px; margin-top: 10px; border-radius: 8px; background: var(--off); overflow: hidden;
+       box-shadow: inset 0 0 0 1px rgba(124, 196, 255, .18); }
+.bar .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 8px;
+             background: linear-gradient(90deg, #3d8bff, #7cc4ff 70%, #c7e6ff); box-shadow: 0 0 14px rgba(124, 196, 255, .6); }
+.bar .fill.hot { background: linear-gradient(90deg, #ff9f43, #ffc46b); box-shadow: 0 0 14px rgba(255, 196, 107, .6); }
+.barscale { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 5px; letter-spacing: .08em; }
+.trio { display: grid; grid-template-columns: .8fr 1fr 1fr; gap: 10px; border-top: 1px solid rgba(124, 196, 255, .14); padding-top: 12px; }
+.trio .lb { font-size: 12px; letter-spacing: .14em; margin-bottom: 4px; }
+.trio span { font-size: 34px; line-height: 1; }
+.trio .fps { color: var(--accent); }
 
 .status {
-  position: absolute; top: 24px; left: 0; right: 0; text-align: center;
+  position: absolute; top: 34px; left: 0; right: 0; text-align: center;
   font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--amber);
   opacity: 0; transition: opacity .8s;
 }
@@ -123,11 +221,13 @@ html, body { margin: 0; height: 100%; background: #01030a; overflow: hidden; cur
 
 /* --- mode eco : sans flou, nebuleuse figee --- */
 body.eco .pn { backdrop-filter: none; background: rgba(6, 14, 32, .78); }
-body.eco .neb, body.eco .planet-glow { animation: none; }
+body.eco .neb, body.eco .planet-glow, body.eco .sun-corona { animation: none; }
+body.eco .bh-disk .spin { animation-duration: 60s; }
+body.eco .bh-lens .spin { animation-duration: 40s; }
 body.eco .st1 { animation-duration: 480s; }
 body.eco .st2 { animation-duration: 240s; }
 body.eco .st3 { animation-duration: 120s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stars, .neb, .moon, .planet-glow { animation: none !important; }
+  .stars, .neb, .moon, .planet-glow, .sun-corona, .spin { animation: none !important; }
 }
