@@ -155,47 +155,44 @@
     }
     orbitRaf = requestAnimationFrame(orbitFrame);
   }
-  // ------------------------------------- grosses etoiles en orbite (tous les fonds)
+  // ------------------------------- planetes geantes en orbite autour du trou noir
   // Elles tournent autour du centre du trou noir (960, 1210) : elles montent au
   // centre de l'ecran puis replongent derriere les panneaux sur les cotes.
   const BH = { x: 960, y: 1210 };
-  const BIG = [
-    { r: 1030, s: 13, l: 110, c: '#bfe0ff', g: 'rgba(140,200,255,.75)', period: 210, a0: -30 },
-    { r: 1085, s: 18, l: 150, c: '#e6f2ff', g: 'rgba(190,225,255,.85)', period: 260, a0: 12 },
-    { r: 1120, s: 10, l: 84,  c: '#ffd9a8', g: 'rgba(255,200,140,.65)', period: 180, a0: 40 },
-    { r: 1150, s: 15, l: 124, c: '#a9c8ff', g: 'rgba(120,160,255,.75)', period: 300, a0: -52 },
-    { r: 1060, s: 9,  l: 70,  c: '#d8ecff', g: 'rgba(170,215,255,.65)', period: 150, a0: 58 },
-    { r: 1175, s: 12, l: 96,  c: '#c9b8ff', g: 'rgba(170,140,255,.65)', period: 240, a0: -8 },
-    { r: 1005, s: 11, l: 88,  c: '#e0f0ff', g: 'rgba(170,215,255,.7)',  period: 190, a0: 26 },
-    { r: 1110, s: 8,  l: 60,  c: '#9fd8ff', g: 'rgba(110,190,255,.6)',  period: 230, a0: -40 },
+  const GIANTS = [
+    { kind: 'jupiter', r: 1150, size: 64, period: 150, a0: -9 },
+    { kind: 'saturn',  r: 1085, size: 50, period: 120, a0: 10, tilt: -16 },
+    { kind: 'ice',     r: 1195, size: 36, period: 180, a0: -26, tilt: 72 },
+    { kind: 'violet',  r: 1060, size: 30, period: 100, a0: 28, tilt: -24 },
+    { kind: 'rock',    r: 1120, size: 16, period: 90, a0: 3 },
   ];
-  const SPAN = 64; // l'etoile parcourt -64deg -> +64deg puis reapparait de l'autre cote
-  const bigEls = BIG.map((b, i) => {
+  const SPAN = 36; // la planete parcourt -36deg -> +36deg puis revient de l'autre cote
+  const giantEls = GIANTS.map((g) => {
     const el = document.createElement('div');
-    el.className = 'bstar';
-    el.style.setProperty('--s', b.s + 'px');
-    el.style.setProperty('--l', b.l + 'px');
-    el.style.setProperty('--c', b.c);
-    el.style.setProperty('--g', b.g);
-    el.style.setProperty('--tw', (3 + (i % 3) * 1.3) + 's');
-    el.innerHTML = '<div class="spk"></div><div class="spk d"></div><div class="core"></div>';
+    el.className = 'giant g-' + g.kind;
+    el.style.setProperty('--d', g.size + 'px');
+    el.style.setProperty('--tilt', (g.tilt || 0) + 'deg');
+    el.innerHTML = (g.tilt !== undefined ? '<i class="ring back"></i>' : '') + '<b class="ball"></b>' + (g.tilt !== undefined ? '<i class="ring front"></i>' : '');
     $('bigstars').appendChild(el);
     return el;
   });
-  function bigFrame(t) {
+  function giantFrame(t) {
     const speed = cfg.performance === 'eco' ? 0.5 : 1;
-    BIG.forEach((b, i) => {
-      const deg = ((b.a0 + SPAN + (t / 1000) * speed * (2 * SPAN / b.period)) % (2 * SPAN)) - SPAN;
+    GIANTS.forEach((g, i) => {
+      const deg = ((g.a0 + SPAN + (t / 1000) * speed * (2 * SPAN / g.period)) % (2 * SPAN)) - SPAN;
       const rad = deg * Math.PI / 180;
-      const x = BH.x + b.r * Math.sin(rad), y = BH.y - b.r * Math.cos(rad);
-      const edge = Math.abs(deg) / SPAN;              // fondu en entree / sortie
+      const x = BH.x + g.r * Math.sin(rad), y = BH.y - g.r * Math.cos(rad);
+      const edge = Math.abs(deg) / SPAN;
       const fade = edge > 0.85 ? (1 - edge) / 0.15 : 1;
-      bigEls[i].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      bigEls[i].style.opacity = fade.toFixed(2);
+      const el = giantEls[i];
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.style.opacity = fade.toFixed(2);
+      // eclairage : la lumiere vient du disque d'accretion, sous la planete
+      el.style.setProperty('--lx', (-Math.sin(rad) * 30).toFixed(0) + '%');
     });
-    requestAnimationFrame(bigFrame);
+    requestAnimationFrame(giantFrame);
   }
-  requestAnimationFrame(bigFrame);
+  requestAnimationFrame(giantFrame);
 
   function setBackground(name) {
     const bg = ['orbit', 'planets', 'blackhole'].includes(name) ? name : 'blackhole';
