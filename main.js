@@ -251,7 +251,7 @@ function rebuildTray() {
     },
     {
       label: 'Fond',
-      submenu: [['station', 'Station métallique'], ['blackhole', 'Trou noir'], ['planets', 'Système (planètes en orbite)'], ['orbit', 'Orbite (horizon planétaire)']].map(([k, l]) => ({
+      submenu: [['orbit', 'Planète bleue (horizon planétaire)'], ['blackhole', 'Trou noir'], ['planets', 'Système (planètes en orbite)']].map(([k, l]) => ({
         label: l, type: 'radio', checked: c.background === k, click: () => setOpt({ background: k }),
       })),
     },

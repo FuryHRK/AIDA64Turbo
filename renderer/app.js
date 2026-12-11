@@ -11,7 +11,7 @@
     title: 'ORBIT · STATION 4090', cpuName: 'Core i7-13700KF', gpuName: 'RTX 4090 Gaming Trio',
     vramTotalGB: 24, ramTotalGB: 64, gpuPowerMaxW: 450, performance: 'full',
     alerts: { cpuTemp: 85, gpuTemp: 80, gpuHotspot: 95 }, cpuTopology: { pCores: 8, eCores: 8 },
-    background: 'station',
+    background: 'orbit',
     demo: !bridge,
   };
   let layout = { rotate: 0 };
@@ -194,30 +194,9 @@
   }
   requestAnimationFrame(giantFrame);
 
-  // ---------------------------- fond "station" : feux de position sur la coque
-  // Disposes sur des paralleles de la sphere (centre 960, 1296 ; rayon 1100).
-  (function buildStationLights() {
-    const box = $('stLights');
-    if (!box) return;
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const colors = ['#ffd27a', '#ffffff', '#9fd0ff', '#ff8a6a'];
-    const html = [];
-    for (let k = 0; k < 70; k++) {
-      const depth = 6 + rnd() * 120;                 // distance sous le bord (px)
-      const ang = (rnd() * 2 - 1) * 0.62;            // radians autour du sommet
-      const r = 1100 - depth;
-      const x = 1100 + r * Math.sin(ang), y = 1100 - r * Math.cos(ang);
-      const c = colors[Math.floor(rnd() * colors.length)];
-      const steady = rnd() < 0.45;
-      html.push(`<i class="${steady ? 'steady' : ''}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--c:${c};--t:${(1.5 + rnd() * 3).toFixed(1)}s;--dl:${(-rnd() * 4).toFixed(1)}s"></i>`);
-    }
-    box.innerHTML = html.join('');
-  })();
-
   function setBackground(name) {
-    const bg = ['orbit', 'planets', 'blackhole', 'station'].includes(name) ? name : 'station';
-    document.body.classList.remove('bg-orbit', 'bg-planets', 'bg-blackhole', 'bg-station');
+    const bg = ['orbit', 'planets', 'blackhole'].includes(name) ? name : 'orbit';
+    document.body.classList.remove('bg-orbit', 'bg-planets', 'bg-blackhole');
     document.body.classList.add('bg-' + bg);
     cancelAnimationFrame(orbitRaf);
     if (bg === 'planets') orbitRaf = requestAnimationFrame(orbitFrame);

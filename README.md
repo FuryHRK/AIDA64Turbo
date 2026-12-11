@@ -67,7 +67,7 @@ Clic sur l'icône Orbit près de l'horloge Windows :
 |---|---|
 | Écran | Automatique, ou choisir l'écran à la main |
 | Rotation | Automatique, 0°, 90°, 180°, 270° |
-| Fond | Station métallique (par défaut), Trou noir, Système (planètes en orbite), Orbite (horizon planétaire) |
+| Fond | Planète bleue (par défaut), Trou noir, Système (planètes en orbite) |
 | Source des capteurs | Automatique (HWiNFO, sinon intégrés), HWiNFO64 uniquement, Capteurs intégrés, AIDA64, Appli LibreHardwareMonitor, Démo |
 | Mode éco | Supprime le flou des panneaux et ralentit les étoiles (moins de GPU) |
 | Toujours au premier plan | Garde le dashboard au-dessus si une fenêtre est déplacée sur cet écran |
@@ -86,7 +86,7 @@ Le fichier est créé au premier lancement. Les modifications sont appliquées d
   "display": "auto",           // ou numéro d'écran : 1, 2, 3…
   "rotate": "auto",            // ou 0, 90, 180, 270
   "performance": "full",       // "eco" = sans flou
-  "background": "station",     // "station" | "blackhole" | "planets" | "orbit"
+  "background": "orbit",       // "orbit" | "blackhole" | "planets"
   "title": "ORBIT · STATION 4090",
   "cpuName": "Core i7-13700KF",
   "gpuName": "RTX 4090 Gaming Trio",
