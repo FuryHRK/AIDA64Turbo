@@ -1,6 +1,6 @@
 {
   "name": "orbit-dashboard",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Dashboard capteurs PC pour écran de boîtier 1920x480 (design Orbit), capteurs via HWiNFO64 ou LibreHardwareMonitor intégré",
   "main": "main.js",
   "scripts": {

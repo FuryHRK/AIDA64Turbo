@@ -19,6 +19,8 @@ const DEFAULTS = {
   autoStart: true,
   // "full" = flou et animations complets, "eco" = sans flou, animations ralenties
   performance: 'full',
+  // Fond anime : "orbit" (horizon planetaire), "planets" (systeme en orbite) ou "blackhole" (trou noir)
+  background: 'orbit',
 
   // Textes affiches
   title: 'ORBIT · STATION 4090',

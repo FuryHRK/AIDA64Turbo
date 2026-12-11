@@ -11,6 +11,7 @@
     title: 'ORBIT · STATION 4090', cpuName: 'Core i7-13700KF', gpuName: 'RTX 4090 Gaming Trio',
     vramTotalGB: 24, ramTotalGB: 64, gpuPowerMaxW: 450, performance: 'full',
     alerts: { cpuTemp: 85, gpuTemp: 80, gpuHotspot: 95 }, cpuTopology: { pCores: 8, eCores: 8 },
+    background: 'orbit',
     demo: !bridge,
   };
   let layout = { rotate: 0 };
@@ -56,16 +57,6 @@
     return d;
   });
 
-  // ------------------------------------------------------------------ horloge
-  function tickClock() {
-    const d = new Date();
-    const z = (n) => String(n).padStart(2, '0');
-    setText('hhmm', z(d.getHours()) + ':' + z(d.getMinutes()));
-    setText('ss', z(d.getSeconds()));
-    setText('date', d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
-    setTimeout(tickClock, 1000 - (Date.now() % 1000) + 5);
-  }
-
   // ------------------------------------------------------------------- rendu
   function render(v) {
     const pCount = (cfg.cpuTopology && cfg.cpuTopology.pCores) || 8;
@@ -73,6 +64,7 @@
 
     // CPU
     setText('cpuLoad', int(v.cpuLoad));
+    $('cpuLoad').parentElement.classList.toggle('wide', int(v.cpuLoad).length > 2);
     $('cpuRing').setAttribute('stroke-dasharray', ring(80, (v.cpuLoad || 0) / 100, 0.75));
     setText('cpuTemp', int(v.cpuTemp));
     $('cpuTemp').classList.toggle('hot', ok(v.cpuTemp) && v.cpuTemp >= A.cpuTemp);
@@ -90,6 +82,7 @@
 
     // GPU
     setText('gpuLoad', int(v.gpuLoad));
+    $('gpuLoad').parentElement.classList.toggle('wide', int(v.gpuLoad).length > 2);
     $('gpuRing').setAttribute('stroke-dasharray', ring(80, (v.gpuLoad || 0) / 100, 0.75));
     $('gpuPowRing').setAttribute('stroke-dasharray', ring(66, (v.gpuPower || 0) / (cfg.gpuPowerMaxW || 450), 0.75));
     setText('gpuTemp', int(v.gpuTemp));
@@ -104,6 +97,11 @@
     // Bandeau central
     setText('fps', int(v.fps));
     setText('ramUsed', dec(v.ramUsed, 1));
+    const ramTot = cfg.ramTotalGB || 64;
+    const ramP = ok(v.ramUsed) ? clamp01(v.ramUsed / ramTot) : 0;
+    setText('ramPct', ok(v.ramUsed) ? Math.round(ramP * 100) + ' %' : DASH);
+    $('ramFill').style.width = (ramP * 100).toFixed(1) + '%';
+    $('ramFill').classList.toggle('hot', ramP >= 0.9);
     setText('netDown', dec(v.netDown, 1));
     setText('netUp', dec(v.netUp, 1));
   }
@@ -120,9 +118,88 @@
     setText('title', cfg.title);
     setText('cpuName', cfg.cpuName);
     setText('gpuName', cfg.gpuName);
-    setText('vramTotal', ' / ' + cfg.vramTotalGB + ' Go');
+    setText('vramTotal', '/' + cfg.vramTotalGB + ' Go');
+    setText('ramTotal', String(cfg.ramTotalGB));
+    setText('ramMax', cfg.ramTotalGB + ' Go');
     document.body.classList.toggle('eco', cfg.performance === 'eco');
+    setBackground(cfg.background);
     if (cfg.demo) startDemo(); else stopDemo();
+  }
+
+  // ------------------------------------------------ fond "planets" : orbites
+  // Ellipses vues en perspective autour de l'etoile (960, 292). Une planete passe
+  // derriere l'etoile sur la moitie haute de son orbite et devant sur la moitie basse.
+  const ORBITS = [
+    { cls: 'p-ice', a: 110, b: 24, period: 14, phase: 0.3 },
+    { cls: 'p-rust', a: 170, b: 36, period: 22, phase: 2.2 },
+    { cls: 'p-teal', a: 240, b: 50, period: 33, phase: 1.2 },
+    { cls: 'p-giant', a: 420, b: 82, period: 55, phase: 4.1 },
+    { cls: 'p-violet', a: 700, b: 128, period: 90, phase: 5.3 },
+  ];
+  const CX = 960, CY = 150;
+  const planets = ORBITS.map((o) => ({ ...o, el: document.querySelector('.' + o.cls) }));
+  let orbitRaf = 0;
+  function orbitFrame(t) {
+    const speed = cfg.performance === 'eco' ? 0.5 : 1;
+    for (const p of planets) {
+      if (!p.el) continue;
+      const ang = p.phase + (t / 1000) * speed * (2 * Math.PI / p.period);
+      const c = Math.cos(ang), sn = Math.sin(ang);
+      const x = CX + p.a * c, y = CY + p.b * sn;
+      const depth = (sn + 1) / 2;              // 0 = au fond, 1 = devant
+      const scale = 0.72 + 0.38 * depth;
+      p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+      p.el.style.zIndex = sn < 0 ? '1' : '3';
+      p.el.style.opacity = (0.55 + 0.45 * depth).toFixed(2);
+      p.el.style.setProperty('--lx', (c * 22).toFixed(0) + '%'); // eclairage cote etoile
+    }
+    orbitRaf = requestAnimationFrame(orbitFrame);
+  }
+  // ------------------------------- planetes geantes en orbite autour du trou noir
+  // Elles tournent autour du centre du trou noir (960, 1210) : elles montent au
+  // centre de l'ecran puis replongent derriere les panneaux sur les cotes.
+  const BH = { x: 960, y: 1210 };
+  const GIANTS = [
+    { kind: 'jupiter', r: 1150, size: 64, period: 150, a0: -9 },
+    { kind: 'saturn',  r: 1085, size: 50, period: 120, a0: 10, tilt: -16 },
+    { kind: 'ice',     r: 1195, size: 36, period: 180, a0: -26, tilt: 72 },
+    { kind: 'violet',  r: 1060, size: 30, period: 100, a0: 28, tilt: -24 },
+    { kind: 'rock',    r: 1120, size: 16, period: 90, a0: 3 },
+  ];
+  const SPAN = 36; // la planete parcourt -36deg -> +36deg puis revient de l'autre cote
+  const giantEls = GIANTS.map((g) => {
+    const el = document.createElement('div');
+    el.className = 'giant g-' + g.kind;
+    el.style.setProperty('--d', g.size + 'px');
+    el.style.setProperty('--tilt', (g.tilt || 0) + 'deg');
+    el.innerHTML = (g.tilt !== undefined ? '<i class="ring back"></i>' : '') + '<b class="ball"></b>' + (g.tilt !== undefined ? '<i class="ring front"></i>' : '');
+    $('bigstars').appendChild(el);
+    return el;
+  });
+  function giantFrame(t) {
+    const speed = cfg.performance === 'eco' ? 0.5 : 1;
+    GIANTS.forEach((g, i) => {
+      const deg = ((g.a0 + SPAN + (t / 1000) * speed * (2 * SPAN / g.period)) % (2 * SPAN)) - SPAN;
+      const rad = deg * Math.PI / 180;
+      const x = BH.x + g.r * Math.sin(rad), y = BH.y - g.r * Math.cos(rad);
+      const edge = Math.abs(deg) / SPAN;
+      const fade = edge > 0.85 ? (1 - edge) / 0.15 : 1;
+      const el = giantEls[i];
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.style.opacity = fade.toFixed(2);
+      // eclairage : la lumiere vient du disque d'accretion, sous la planete
+      el.style.setProperty('--lx', (-Math.sin(rad) * 30).toFixed(0) + '%');
+    });
+    requestAnimationFrame(giantFrame);
+  }
+  requestAnimationFrame(giantFrame);
+
+  function setBackground(name) {
+    const bg = ['orbit', 'planets', 'blackhole'].includes(name) ? name : 'orbit';
+    document.body.classList.remove('bg-orbit', 'bg-planets', 'bg-blackhole');
+    document.body.classList.add('bg-' + bg);
+    cancelAnimationFrame(orbitRaf);
+    if (bg === 'planets') orbitRaf = requestAnimationFrame(orbitFrame);
   }
 
   // -------------------------------------------- demo (memes valeurs que la maquette)
@@ -157,7 +234,6 @@
   // -------------------------------------------------------------- demarrage
   buildCores(16);
   render({});
-  tickClock();
   fit();
   const reveal = () => requestAnimationFrame(() => stage.classList.add('ready'));
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(reveal);
@@ -176,6 +252,8 @@
     const q = new URLSearchParams(location.search);
     layout.rotate = parseInt(q.get('rotate') || '0', 10);
     if (q.get('eco')) cfg.performance = 'eco';
+    if (q.get('bg')) cfg.background = q.get('bg');
+    if (q.get('shot')) { document.body.classList.add('shot'); stage.classList.add('ready'); }
     fit();
     applyConfig({});
   }
