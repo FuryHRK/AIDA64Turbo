@@ -155,6 +155,48 @@
     }
     orbitRaf = requestAnimationFrame(orbitFrame);
   }
+  // ------------------------------------- grosses etoiles en orbite (tous les fonds)
+  // Elles tournent autour du centre du trou noir (960, 1210) : elles montent au
+  // centre de l'ecran puis replongent derriere les panneaux sur les cotes.
+  const BH = { x: 960, y: 1210 };
+  const BIG = [
+    { r: 1030, s: 13, l: 110, c: '#bfe0ff', g: 'rgba(140,200,255,.75)', period: 210, a0: -30 },
+    { r: 1085, s: 18, l: 150, c: '#e6f2ff', g: 'rgba(190,225,255,.85)', period: 260, a0: 12 },
+    { r: 1120, s: 10, l: 84,  c: '#ffd9a8', g: 'rgba(255,200,140,.65)', period: 180, a0: 40 },
+    { r: 1150, s: 15, l: 124, c: '#a9c8ff', g: 'rgba(120,160,255,.75)', period: 300, a0: -52 },
+    { r: 1060, s: 9,  l: 70,  c: '#d8ecff', g: 'rgba(170,215,255,.65)', period: 150, a0: 58 },
+    { r: 1175, s: 12, l: 96,  c: '#c9b8ff', g: 'rgba(170,140,255,.65)', period: 240, a0: -8 },
+    { r: 1005, s: 11, l: 88,  c: '#e0f0ff', g: 'rgba(170,215,255,.7)',  period: 190, a0: 26 },
+    { r: 1110, s: 8,  l: 60,  c: '#9fd8ff', g: 'rgba(110,190,255,.6)',  period: 230, a0: -40 },
+  ];
+  const SPAN = 64; // l'etoile parcourt -64deg -> +64deg puis reapparait de l'autre cote
+  const bigEls = BIG.map((b, i) => {
+    const el = document.createElement('div');
+    el.className = 'bstar';
+    el.style.setProperty('--s', b.s + 'px');
+    el.style.setProperty('--l', b.l + 'px');
+    el.style.setProperty('--c', b.c);
+    el.style.setProperty('--g', b.g);
+    el.style.setProperty('--tw', (3 + (i % 3) * 1.3) + 's');
+    el.innerHTML = '<div class="spk"></div><div class="spk d"></div><div class="core"></div>';
+    $('bigstars').appendChild(el);
+    return el;
+  });
+  function bigFrame(t) {
+    const speed = cfg.performance === 'eco' ? 0.5 : 1;
+    BIG.forEach((b, i) => {
+      const deg = ((b.a0 + SPAN + (t / 1000) * speed * (2 * SPAN / b.period)) % (2 * SPAN)) - SPAN;
+      const rad = deg * Math.PI / 180;
+      const x = BH.x + b.r * Math.sin(rad), y = BH.y - b.r * Math.cos(rad);
+      const edge = Math.abs(deg) / SPAN;              // fondu en entree / sortie
+      const fade = edge > 0.85 ? (1 - edge) / 0.15 : 1;
+      bigEls[i].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      bigEls[i].style.opacity = fade.toFixed(2);
+    });
+    requestAnimationFrame(bigFrame);
+  }
+  requestAnimationFrame(bigFrame);
+
   function setBackground(name) {
     const bg = ['orbit', 'planets', 'blackhole'].includes(name) ? name : 'blackhole';
     document.body.classList.remove('bg-orbit', 'bg-planets', 'bg-blackhole');

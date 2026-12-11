@@ -167,6 +167,26 @@ body.bg-orbit .bg-orbit, body.bg-planets .bg-planets, body.bg-blackhole .bg-blac
   will-change: opacity; animation: lens 9s ease-in-out infinite reverse;
 }
 
+/* --- grosses etoiles en orbite --- */
+.bigstars { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.bstar { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform, opacity; }
+.bstar .core {
+  position: absolute; width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, var(--c) 60%, transparent 72%);
+  box-shadow: 0 0 calc(var(--s) * 1.2) calc(var(--s) * .35) var(--g);
+}
+/* Aigrettes de diffraction (croix), qui scintillent */
+.bstar .spk { position: absolute; left: 0; top: 0; animation: twinkle var(--tw) ease-in-out infinite; }
+.bstar .spk::before, .bstar .spk::after {
+  content: ''; position: absolute; left: calc(var(--l) / -2); top: -.75px; width: var(--l); height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--c) 35%, #fff 50%, var(--c) 65%, transparent);
+}
+.bstar .spk::after { transform: rotate(90deg); }
+.bstar .spk.d { transform: rotate(45deg) scale(.45); opacity: .7; }
+@keyframes twinkle { 0%, 100% { opacity: .55; transform: scale(.85) } 50% { opacity: 1; transform: scale(1.12) } }
+@keyframes twinkle2 { 0%, 100% { opacity: .35 } 50% { opacity: .8 } }
+.bstar .spk.d { animation-name: twinkle2; }
+
 /* --- grille (v1.3 : sans horloge, tout agrandi) --- */
 .grid {
   position: relative; height: 100%; box-sizing: border-box; padding: 18px 22px;
@@ -242,7 +262,7 @@ body.shot * { transition: none !important; }
 /* --- mode eco : sans flou, nebuleuse figee --- */
 body.eco .pn { backdrop-filter: none; background: rgba(6, 14, 32, .78); }
 body.eco .neb, body.eco .planet-glow, body.eco .sun-corona { animation: none; }
-body.eco .bhh-lens, body.eco .bhh-sheen { animation: none; }
+body.eco .bhh-lens, body.eco .bhh-sheen, body.eco .bstar .spk { animation: none; }
 body.eco .bhh-disk .f1 { animation-duration: 60s; }
 body.eco .bhh-disk .f2 { animation-duration: 40s; }
 body.eco .st1 { animation-duration: 480s; }
