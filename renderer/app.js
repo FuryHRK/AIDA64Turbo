@@ -11,7 +11,7 @@
     title: 'ORBIT · STATION 4090', cpuName: 'Core i7-13700KF', gpuName: 'RTX 4090 Gaming Trio',
     vramTotalGB: 24, ramTotalGB: 64, gpuPowerMaxW: 450, performance: 'full',
     alerts: { cpuTemp: 85, gpuTemp: 80, gpuHotspot: 95 }, cpuTopology: { pCores: 8, eCores: 8 },
-    background: 'orbit',
+    background: 'blackhole',
     demo: !bridge,
   };
   let layout = { rotate: 0 };
@@ -64,6 +64,7 @@
 
     // CPU
     setText('cpuLoad', int(v.cpuLoad));
+    $('cpuLoad').parentElement.classList.toggle('wide', int(v.cpuLoad).length > 2);
     $('cpuRing').setAttribute('stroke-dasharray', ring(80, (v.cpuLoad || 0) / 100, 0.75));
     setText('cpuTemp', int(v.cpuTemp));
     $('cpuTemp').classList.toggle('hot', ok(v.cpuTemp) && v.cpuTemp >= A.cpuTemp);
@@ -81,6 +82,7 @@
 
     // GPU
     setText('gpuLoad', int(v.gpuLoad));
+    $('gpuLoad').parentElement.classList.toggle('wide', int(v.gpuLoad).length > 2);
     $('gpuRing').setAttribute('stroke-dasharray', ring(80, (v.gpuLoad || 0) / 100, 0.75));
     $('gpuPowRing').setAttribute('stroke-dasharray', ring(66, (v.gpuPower || 0) / (cfg.gpuPowerMaxW || 450), 0.75));
     setText('gpuTemp', int(v.gpuTemp));
@@ -154,7 +156,7 @@
     orbitRaf = requestAnimationFrame(orbitFrame);
   }
   function setBackground(name) {
-    const bg = ['orbit', 'planets', 'blackhole'].includes(name) ? name : 'orbit';
+    const bg = ['orbit', 'planets', 'blackhole'].includes(name) ? name : 'blackhole';
     document.body.classList.remove('bg-orbit', 'bg-planets', 'bg-blackhole');
     document.body.classList.add('bg-' + bg);
     cancelAnimationFrame(orbitRaf);

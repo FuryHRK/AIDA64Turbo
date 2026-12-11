@@ -1,6 +1,6 @@
 # Orbit Dashboard
 
-Dashboard capteurs pour l'écran 1920×480 du boîtier, design **Orbit** (série bleue) : planète et halo, lune, étoiles en parallaxe, horloge au centre, CPU à gauche, GPU à droite.
+Dashboard capteurs pour l'écran 1920×480 du boîtier, design **Orbit** (série bleue) : grands anneaux de charge CPU et GPU, barre de mémoire, réseau et IPS au centre, sur un fond spatial animé au choix (trou noir vu de près, système de planètes en orbite, ou horizon planétaire).
 
 **Source par défaut : [HWiNFO64](https://www.hwinfo.com)** (gratuit), lu via sa mémoire partagée. Si HWiNFO n'est pas lancé, ou si sa mémoire partagée s'arrête (limite de 12 h de la version gratuite), le dashboard bascule tout seul sur [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), intégré à l'application. AIDA64 reste utilisable en option.
 
@@ -10,7 +10,7 @@ Dashboard capteurs pour l'écran 1920×480 du boîtier, design **Orbit** (série
 
 ## 1. Installation
 
-1. Décompresser `Orbit-Dashboard-1.2.0-win-x64.zip` n'importe où.
+1. Décompresser `Orbit-Dashboard-1.3.0-win-x64.zip` n'importe où.
 2. Double-cliquer **`Installer.cmd`** et accepter la demande d'autorisation Windows (une seule fois). L'installeur :
    - copie l'application dans `%LOCALAPPDATA%\Programs\Orbit Dashboard` ;
    - installe le pilote **PawnIO** (gratuit, signé, le même que LibreHardwareMonitor et FanControl) : il donne accès aux températures, à la puissance et aux fréquences du CPU ;
@@ -67,6 +67,7 @@ Clic sur l'icône Orbit près de l'horloge Windows :
 |---|---|
 | Écran | Automatique, ou choisir l'écran à la main |
 | Rotation | Automatique, 0°, 90°, 180°, 270° |
+| Fond | Trou noir (par défaut), Système (planètes en orbite), Orbite (horizon planétaire) |
 | Source des capteurs | Automatique (HWiNFO, sinon intégrés), HWiNFO64 uniquement, Capteurs intégrés, AIDA64, Appli LibreHardwareMonitor, Démo |
 | Mode éco | Supprime le flou des panneaux et ralentit les étoiles (moins de GPU) |
 | Toujours au premier plan | Garde le dashboard au-dessus si une fenêtre est déplacée sur cet écran |
@@ -85,10 +86,12 @@ Le fichier est créé au premier lancement. Les modifications sont appliquées d
   "display": "auto",           // ou numéro d'écran : 1, 2, 3…
   "rotate": "auto",            // ou 0, 90, 180, 270
   "performance": "full",       // "eco" = sans flou
+  "background": "blackhole",   // "blackhole" | "planets" | "orbit"
   "title": "ORBIT · STATION 4090",
   "cpuName": "Core i7-13700KF",
   "gpuName": "RTX 4090 Gaming Trio",
   "vramTotalGB": 24,
+  "ramTotalGB": 64,            // pleine échelle de la barre de mémoire
   "gpuPowerMaxW": 450,         // pleine échelle de l'anneau ambre (puissance GPU)
   "cpuTopology": { "pCores": 8, "eCores": 8, "pThreadsPerCore": 2 },
   "network": "auto",           // carte réseau : "auto" (la plus active) ou une partie de son nom

@@ -111,48 +111,61 @@ body.bg-orbit .bg-orbit, body.bg-planets .bg-planets, body.bg-blackhole .bg-blac
 .p-teal   { width: 24px; height: 24px; margin: -12px 0 0 -12px; background: radial-gradient(circle at calc(50% - var(--lx)) 38%, #e6fffb, #4fd1c5 45%, #0f4a52 100%); }
 .p-violet { width: 16px; height: 16px; margin: -8px 0 0 -8px;   background: radial-gradient(circle at calc(50% - var(--lx)) 38%, #f1e6ff, #9a7cff 45%, #2c1f66 100%); }
 
-/* --- fond "blackhole" --- */
-.bh-glow {
-  left: 960px; top: 150px; width: 1500px; height: 560px; margin: -280px 0 0 -750px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(90, 140, 255, .22), rgba(60, 60, 200, .08) 55%, transparent);
+/* --- fond "blackhole" : vu de pres --- */
+/* Horizon : disque noir de 2000 px dont le haut affleure a y = 210. */
+.bhh-core {
+  left: 50%; top: 210px; width: 2000px; height: 2000px; margin-left: -1000px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 0%, #000 0%, #000 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(235, 247, 255, .95),           /* anneau de photons */
+    0 -3px 14px 3px rgba(170, 215, 255, .75),
+    0 -14px 60px 16px rgba(90, 145, 255, .40),
+    0 -40px 160px 50px rgba(60, 90, 230, .18);
 }
-.bh-disk { left: 960px; top: 150px; width: 0; height: 0; }
-.bh-disk .spin {
-  position: absolute; width: 1240px; height: 1240px; left: -620px; top: -620px; border-radius: 50%;
-  /* anneau : transparent au centre (horizon) et a l'exterieur, brillant pres du bord interne */
-  background:
-    conic-gradient(from 0deg, rgba(255,255,255,.0), rgba(190,225,255,.55) 8%, rgba(120,170,255,.15) 17%, rgba(220,240,255,.6) 27%, rgba(110,150,255,.12) 38%,
-                   rgba(200,230,255,.5) 50%, rgba(120,170,255,.18) 61%, rgba(235,245,255,.65) 72%, rgba(110,150,255,.12) 84%, rgba(190,225,255,.5) 93%, rgba(255,255,255,0));
-  -webkit-mask: radial-gradient(closest-side, transparent 0 12%, #000 13%, rgba(0,0,0,.7) 20%, rgba(0,0,0,.25) 40%, rgba(0,0,0,.08) 60%, transparent 80%);
-          mask: radial-gradient(closest-side, transparent 0 12%, #000 13%, rgba(0,0,0,.7) 20%, rgba(0,0,0,.25) 40%, rgba(0,0,0,.08) 60%, transparent 80%);
-  will-change: transform;
-  animation: bhspin 28s linear infinite;
+/* Image deviee de l'arriere du disque : un second arc lumineux qui epouse l'horizon. */
+.bhh-lens {
+  left: 50%; top: 168px; width: 2084px; height: 2084px; margin-left: -1042px; border-radius: 50%;
+  background: radial-gradient(closest-side, transparent 97.2%, rgba(150, 200, 255, .55) 98.1%, rgba(225, 242, 255, .9) 98.9%, rgba(120, 170, 255, .35) 99.5%, transparent 100%);
+  filter: blur(2px);
+  will-change: opacity; animation: lens 7s ease-in-out infinite;
 }
-/* Disque vu presque par la tranche : l'ecrasement vertical est porte par le conteneur. */
-.bh-disk { transform: scaleY(.075); }
-.bh-front { clip-path: inset(0 -2000px -2000px -2000px); }
-.bh-front .spin { filter: brightness(1.35); }
-@keyframes bhspin { to { transform: rotate(360deg) } }
-
-/* Lumiere du disque deviee au-dessus et au-dessous du trou (anneau d'Einstein) */
-.bh-lens { left: 960px; top: 150px; width: 0; height: 0; }
-.bh-lens .spin {
-  position: absolute; width: 230px; height: 230px; left: -115px; top: -115px; border-radius: 50%;
-  background: conic-gradient(from 90deg, rgba(200,230,255,.9), rgba(120,170,255,.35) 12%, rgba(230,245,255,.85) 25%, rgba(110,150,255,.3) 40%,
-                             rgba(210,235,255,.85) 50%, rgba(120,170,255,.35) 62%, rgba(230,245,255,.9) 75%, rgba(110,150,255,.3) 90%, rgba(200,230,255,.9));
-  -webkit-mask: radial-gradient(closest-side, transparent 0 63%, #000 67%, rgba(0,0,0,.55) 78%, transparent 100%);
-          mask: radial-gradient(closest-side, transparent 0 63%, #000 67%, rgba(0,0,0,.55) 78%, transparent 100%);
-  filter: blur(1.5px);
-  will-change: transform;
-  animation: bhspin 18s linear infinite reverse;
+@keyframes lens { 0%, 100% { opacity: .75 } 50% { opacity: 1 } }
+.bhh-glow {
+  left: 50%; top: 40px; width: 2400px; height: 520px; margin-left: -1200px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(90, 140, 255, .26), rgba(60, 70, 210, .10) 55%, transparent);
 }
-.bh-core {
-  left: 960px; top: 150px; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%;
-  background: radial-gradient(circle, #000 0 86%, #02040c 92%, rgba(2, 4, 12, 0) 100%);
-  box-shadow: 0 0 0 1.5px rgba(220, 240, 255, .75), 0 0 18px 4px rgba(150, 200, 255, .55), 0 0 60px 14px rgba(80, 130, 255, .25);
+/* Disque d'accretion vu par la tranche : bande qui traverse l'ecran devant l'horizon,
+   plus brillante au centre, avec des filaments qui defilent (transform seulement). */
+.bhh-disk {
+  left: 0; top: 196px; width: 1920px; height: 46px; overflow: hidden;
+  -webkit-mask: radial-gradient(60% 50% at 50% 50%, #000 0%, rgba(0,0,0,.75) 45%, rgba(0,0,0,.25) 80%, transparent 100%);
+          mask: radial-gradient(60% 50% at 50% 50%, #000 0%, rgba(0,0,0,.75) 45%, rgba(0,0,0,.25) 80%, transparent 100%);
 }
-/* Lisibilite de la date devant le disque */
-
+.bhh-disk::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(120, 175, 255, .28) 28%, rgba(235, 246, 255, .92) 50%, rgba(120, 175, 255, .28) 72%, transparent 100%);
+}
+/* Filaments de matiere qui defilent le long du disque (deux vitesses = parallaxe). */
+.bhh-disk .flow { position: absolute; left: 0; width: 3840px; will-change: transform; filter: blur(.8px); }
+.bhh-disk .f1 {
+  top: 17px; height: 12px;
+  background: repeating-linear-gradient(90deg, transparent 0 40px, rgba(255, 255, 255, .0) 40px, rgba(235, 246, 255, .55) 95px, rgba(255, 255, 255, 0) 150px, transparent 150px 240px);
+  -webkit-mask: linear-gradient(180deg, transparent, #000 40%, #000 60%, transparent);
+          mask: linear-gradient(180deg, transparent, #000 40%, #000 60%, transparent);
+  animation: flow 22s linear infinite;
+}
+.bhh-disk .f2 {
+  top: 21px; height: 4px; opacity: .8;
+  background: repeating-linear-gradient(90deg, transparent 0 25px, rgba(255, 255, 255, 0) 25px, rgba(255, 255, 255, .7) 55px, rgba(255, 255, 255, 0) 85px, transparent 85px 128px);
+  animation: flow 12s linear infinite;
+}
+@keyframes flow { from { transform: translateX(0) } to { transform: translateX(-1920px) } }
+/* Reflet chaud au point le plus brillant, ou le disque croise l'arc. */
+.bhh-sheen {
+  left: 50%; top: 150px; width: 900px; height: 140px; margin-left: -450px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(220, 238, 255, .35), rgba(120, 170, 255, .12) 50%, transparent);
+  will-change: opacity; animation: lens 9s ease-in-out infinite reverse;
+}
 
 /* --- grille (v1.3 : sans horloge, tout agrandi) --- */
 .grid {
@@ -169,6 +182,7 @@ body.bg-orbit .bg-orbit, body.bg-planets .bg-planets, body.bg-blackhole .bg-blac
 .gauge svg { transform: rotate(135deg); }
 .gauge .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .gauge .big { font-size: 92px; line-height: .95; font-weight: 500; letter-spacing: -.02em; }
+.gauge .big.wide { font-size: 74px; }
 .gauge .big small { font-size: 30px; color: var(--muted); margin-left: 2px; }
 .gauge .lb { font-size: 14px; margin-top: 6px; }
 .ring { filter: drop-shadow(0 0 10px var(--accent)); }
@@ -222,12 +236,13 @@ body.shot * { transition: none !important; }
 /* --- mode eco : sans flou, nebuleuse figee --- */
 body.eco .pn { backdrop-filter: none; background: rgba(6, 14, 32, .78); }
 body.eco .neb, body.eco .planet-glow, body.eco .sun-corona { animation: none; }
-body.eco .bh-disk .spin { animation-duration: 60s; }
-body.eco .bh-lens .spin { animation-duration: 40s; }
+body.eco .bhh-lens, body.eco .bhh-sheen { animation: none; }
+body.eco .bhh-disk .f1 { animation-duration: 60s; }
+body.eco .bhh-disk .f2 { animation-duration: 40s; }
 body.eco .st1 { animation-duration: 480s; }
 body.eco .st2 { animation-duration: 240s; }
 body.eco .st3 { animation-duration: 120s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stars, .neb, .moon, .planet-glow, .sun-corona, .spin { animation: none !important; }
+  .stars, .neb, .moon, .planet-glow, .sun-corona, .flow, .bhh-lens, .bhh-sheen { animation: none !important; }
 }
